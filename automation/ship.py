@@ -21,11 +21,11 @@ DEVLOG = REPO / "docs" / "DEVLOG.md"
 sys.stdout.reconfigure(encoding="utf-8")
 
 
-def git(*args, check=True) -> str:
+def git(*args, check=True, strip=True) -> str:
     p = subprocess.run(["git", *args], cwd=REPO, capture_output=True, text=True, encoding="utf-8")
     if check and p.returncode != 0:
         sys.exit(f"git {' '.join(args)} 실패:\n{p.stderr}")
-    return p.stdout.strip()
+    return p.stdout.strip() if strip else p.stdout
 
 
 def main():
@@ -40,7 +40,7 @@ def main():
         branch = f"auto/{datetime.now():%Y%m%d-%H%M%S}"
         git("checkout", "-b", branch)
 
-    changed = git("status", "--porcelain")
+    changed = git("status", "--porcelain", strip=False)  # 앞 공백이 상태 열이라 strip 금지
     files = [l[3:] for l in changed.splitlines() if l[3:] and not l[3:].startswith("docs/DEVLOG.md")]
     entry = (f"\n## {datetime.now():%Y-%m-%d %H:%M} — {a.title}\n"
              f"- **브랜치:** `{branch}`\n"
