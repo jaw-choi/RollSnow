@@ -89,3 +89,11 @@
 - **어떻게:** Terraform으로 전부 코드화(고정비 리소스 없음, Athena 쿼리당 1GB 상한, 원본 365일 보관). 기기 ID는 SHA-256 해시만 전송. terraform validate 통과, Lambda 단위 테스트 9/9, Unity 테스트 포함 24/24 통과. AWS 세션이 만료돼 배포는 하지 않음
 - **배운 점:** HTTP API에는 CloudFront 국가 헤더가 없어 국가 필드는 뺌. Firehose 파티션은 UTC 날짜라 KST 일 집계와 9시간 어긋남(README에 한계로 기록)
 - **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`, `Rolling Snow/Assets/Scripts/Managers/GoldSystem.cs`, `Rolling Snow/Assets/Scripts/UI/RandomRewardButton.cs`, `automation/daily_report.py`, `Rolling Snow/Assets/Scripts/Analytics.meta`, `Rolling Snow/Assets/Scripts/Analytics/`, `Rolling Snow/Assets/Tests/Editor/AnalyticsClientTests.cs`, `Rolling Snow/Assets/Tests/Editor/AnalyticsClientTests.cs.meta`, `aws/`
+
+## 2026-12-04 10:04 — Firebase 계획 진행 상황 기록, 서명 키 관련 분석 정정
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** 05_FIREBASE_PLAN.md에 단계별 진행 상황 표 추가, 01·05 문서의 'functionSignatureKey가 앱 안에 있다'는 내용 정정
+- **왜:** 작업 결과를 문서에 남기고, 틀린 분석을 바로잡기 위해
+- **어떻게:** BackendRankReward.FunctionKey를 설정하는 코드가 없음을 확인(빈 값이면 전송하지 않음)
+- **배운 점:** 보안 판단은 필드 존재만 보지 말고 값이 실제로 채워지는지까지 추적해야 함
+- **변경 파일:** `docs/ai-ops/01_PROJECT_ANALYSIS.md`, `docs/ai-ops/05_FIREBASE_PLAN.md`
