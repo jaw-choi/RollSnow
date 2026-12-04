@@ -1,0 +1,50 @@
+--- firestore.rules
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // users/{uid}
+    match /users/{uid} {
+      // 본인 문서 생성/수정/삭제
+      allow create, update, delete: if isOwner(uid);
+
+      // 본인 문서 단건 조회
+      allow get: if isOwner(uid);
+
+      // 닉네임 중복 체크(query) 때문에 list 허용 필요
+      // (현재 코드: users 컬렉션에서 nicknameLower로 조회)
+      allow list: if signedIn();
+    }
+
+    // leaderboards/{leaderboardId}/daily/{dateKey}/entries/{uid}
+    match /leaderboards/{leaderboardId}/daily/{dateKey}/entries/{uid} {
+      // 랭킹 목록은 로그인 유저 누구나 읽기
+      allow read: if signedIn();
+
+      // 본인 엔트리만 생성/수정 가능
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.dateKey == dateKey
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.nickname is string;
+
+      // 클라이언트 삭제 금지
+      allow delete: if false;
+    }
+
+    // 그 외 전부 차단
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

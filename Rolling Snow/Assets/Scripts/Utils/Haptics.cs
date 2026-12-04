@@ -7,7 +7,7 @@ public static class Haptics
     // Global cooldown keeps haptics light and avoids spamming.
     public static void Tap(float cooldownSeconds = 0.12f)
     {
-#if UNITY_ANDROID && !UNITY_EDITOR
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
         var settings = SettingsManager.Instance;
         if (settings != null && !settings.Haptics) return;
         if (Time.unscaledTime < nextAllowedTime) return;

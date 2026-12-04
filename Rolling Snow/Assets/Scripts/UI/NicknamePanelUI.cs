@@ -23,9 +23,13 @@ public class NicknamePanelUI : MonoBehaviour
     [SerializeField] private int minLength = 2;
     [SerializeField] private int maxLength = 12;
     [SerializeField] private string invalidMessage = "Nickname must be 2-12 characters.";
+    [SerializeField] private LocalizedString invalidMessageLocalized = new LocalizedString { korean = "닉네임은 2~12자로 입력해 주세요.", english = "Nickname must be 2-12 characters." };
     [SerializeField] private string duplicateMessage = "Nickname already in use.";
+    [SerializeField] private LocalizedString duplicateMessageLocalized = new LocalizedString { korean = "이미 사용 중인 닉네임이에요.", english = "Nickname already in use." };
     [SerializeField] private string offlineMessage = "Network unavailable. Try again.";
+    [SerializeField] private LocalizedString offlineMessageLocalized = new LocalizedString { korean = "네트워크에 연결할 수 없어요. 다시 시도해 주세요.", english = "Network unavailable. Try again." };
     [SerializeField] private string genericErrorMessage = "Nickname update failed.";
+    [SerializeField] private LocalizedString genericErrorMessageLocalized = new LocalizedString { korean = "닉네임 변경에 실패했어요.", english = "Nickname update failed." };
 
     NicknameMode currentMode = NicknameMode.FirstSetup;
     bool isBusy;
@@ -144,13 +148,13 @@ public class NicknamePanelUI : MonoBehaviour
         Debug.Log($"[NicknamePanelUI] Input nickname='{nickname}'");
         if (!IsValid(nickname))
         {
-            ShowError(invalidMessage);
+            ShowError(LocalizationUtility.Resolve(invalidMessageLocalized, invalidMessage));
             return;
         }
 
         if (BackendManager.Instance == null)
         {
-            ShowError(genericErrorMessage);
+            ShowError(LocalizationUtility.Resolve(genericErrorMessageLocalized, genericErrorMessage));
             return;
         }
 
@@ -175,13 +179,13 @@ public class NicknamePanelUI : MonoBehaviour
         }
 
         if (reason == "DuplicateNickname")
-            ShowError(duplicateMessage);
+            ShowError(LocalizationUtility.Resolve(duplicateMessageLocalized, duplicateMessage));
         else if (reason == "InvalidNickname")
-            ShowError(invalidMessage);
+            ShowError(LocalizationUtility.Resolve(invalidMessageLocalized, invalidMessage));
         else if (reason == "Offline" || reason == "CheckFailed")
-            ShowError(offlineMessage);
+            ShowError(LocalizationUtility.Resolve(offlineMessageLocalized, offlineMessage));
         else
-            ShowError(genericErrorMessage);
+            ShowError(LocalizationUtility.Resolve(genericErrorMessageLocalized, genericErrorMessage));
     }
 
     void OnCancelClicked()

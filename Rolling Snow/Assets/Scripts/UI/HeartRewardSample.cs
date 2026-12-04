@@ -17,6 +17,7 @@ public class HeartRewardSample : MonoBehaviour
     [SerializeField] private Transform adConfirmParent;
     [SerializeField] private TMP_Text adConfirmMessageLabel;
     [SerializeField] private string adConfirmMessage = "광고를 보시겠습니까";
+    [SerializeField] private LocalizedString adConfirmMessageLocalized = new LocalizedString { korean = "광고를 보시겠습니까?", english = "Watch an ad?" };
     [SerializeField] private Button adConfirmYesButton;
     [SerializeField] private Button adConfirmNoButton;
     [SerializeField] private string adConfirmYesButtonName = "Yes";
@@ -77,6 +78,9 @@ public class HeartRewardSample : MonoBehaviour
                 return;
             }
 
+            if (!manager.IsReady())
+                AudioManager.instance?.PlaySfx(AudioManager.Sfx.No); // 광고가 아직 안 불러와짐: 소리로 알리고 다시 불러오기 시작
+
             manager.ShowRewardedAd(() =>
             {
                 var system = HeartSystem.GetOrCreate();
@@ -120,6 +124,9 @@ public class HeartRewardSample : MonoBehaviour
                 Debug.LogWarning("RewardedAdManager not found.");
                 return;
             }
+
+            if (!manager.IsReady())
+                AudioManager.instance?.PlaySfx(AudioManager.Sfx.No); // 광고가 아직 안 불러와짐: 소리로 알리고 다시 불러오기 시작
 
             manager.ShowRewardedAd(() =>
             {
@@ -166,7 +173,7 @@ public class HeartRewardSample : MonoBehaviour
         pendingAdAction = onConfirm;
         EnsureConfirmBindings(panel);
         if (adConfirmMessageLabel != null)
-            adConfirmMessageLabel.text = adConfirmMessage;
+            adConfirmMessageLabel.text = LocalizationUtility.Resolve(adConfirmMessageLocalized, adConfirmMessage);
         EnsureConfirmBlocker(panel);
         SetConfirmVisible(true);
     }
