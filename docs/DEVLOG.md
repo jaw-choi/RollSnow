@@ -33,3 +33,11 @@
 - **어떻게:** lastShownScore 캐시, Time.unscaledTime 기반 타이머 2개. 라벨 검색 실패 시에만 다음 검색 시각을 미루고, 씬 전환 시 초기화. 아이템 획득 시의 업적 검사(RegisterScoreItemPickup 등)는 그대로 즉시 실행
 - **배운 점:** 업적 달성 판정이 최대 0.25초 늦어질 수 있지만 체감 차이는 없음. 플레이 중 Profiler로 GC Alloc 전후 비교를 다음에 기록할 것
 - **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`
+
+## 2026-12-04 09:31 — com.unity.pipeline 패키지 추가 (CLI로 에디터 제어·검증)
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** Unity Pipeline 패키지 1.0.1 추가
+- **왜:** 자동 개선 파이프라인의 verify 단계(unity recompile)와 unity command로 실행 중인 에디터를 제어하려면 필요
+- **어떻게:** unity pipeline install로 manifest에 추가
+- **배운 점:** 에디터가 이미 열려 있으면 창에 포커스가 가야 패키지를 불러옴. PC가 잠금 상태면 포커스를 줄 수 없어 배치 모드 테스트로 대신 검증함
+- **변경 파일:** `Rolling Snow/Packages/manifest.json`, `Rolling Snow/Packages/packages-lock.json`
