@@ -39,8 +39,10 @@ for p, g in guid_of.items():
     if ext in (".unity",): continue
     if refs[g]: continue
     if ext == ".cs":
-        name = os.path.splitext(os.path.basename(p))[0]
-        if any(re.search(r"\b%s\b" % re.escape(name), t) for q, t in cs_text.items() if q != p): continue
+        # 파일명과 클래스명이 다를 수 있으므로 파일 안에 선언된 타입 이름도 모두 확인
+        names = {os.path.splitext(os.path.basename(p))[0]}
+        names |= set(re.findall(r"\b(?:class|struct|enum|interface)\s+(\w+)", cs_text[p]))
+        if any(re.search(r"\b%s\b" % re.escape(n), t) for n in names for q, t in cs_text.items() if q != p): continue
     sz = os.path.getsize(p)
     out[rel.split("/")[0]].append((sz, rel)); total[rel.split("/")[0]] += sz
 for k in sorted(out, key=lambda k: -total[k]):

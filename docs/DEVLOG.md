@@ -41,3 +41,11 @@
 - **어떻게:** unity pipeline install로 manifest에 추가
 - **배운 점:** 에디터가 이미 열려 있으면 창에 포커스가 가야 패키지를 불러옴. PC가 잠금 상태면 포커스를 줄 수 없어 배치 모드 테스트로 대신 검증함
 - **변경 파일:** `Rolling Snow/Packages/manifest.json`, `Rolling Snow/Packages/packages-lock.json`
+
+## 2026-12-04 09:32 — README 현행화, Firebase 분석 추가, 미사용 검사 오탐 수정, ship.py 부분 커밋 지원
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** README를 실제 구조(Unity 6.3, 씬, 조작, 폴더, 테스트·커밋 방법)로 수정. 분석 문서에 Firebase 사용 범위와 보안 문제 2건(클라 직접 점수 기록, 게스트 비밀번호 평문) 추가. find_unused_assets가 파일명과 다른 클래스명을 놓치던 오탐 수정(UserData.cs, 83→82개). ship.py에 --paths, --base 옵션 추가
+- **왜:** README가 Unity 2022·Main.unity 등 실제와 달랐음. 감독관 질문(Firebase 용도)에 답하며 보안 위험을 발견. 미사용 목록에 실제 사용 중인 파일이 있었음. 커밋을 목적별로 나누려면 부분 커밋이 필요
+- **어떻게:** README는 바뀐 섹션만 수정. 검사기는 파일 안의 class/struct/enum/interface 선언 이름까지 참조 검색. ship.py는 지정 경로와 DEVLOG만 add
+- **배운 점:** Unity는 MonoBehaviour만 파일명=클래스명을 요구하고 일반 클래스는 아니므로, 파일명만으로 사용 여부를 판단하면 안 됨
+- **변경 파일:** `README.md`, `automation/find_unused_assets.py`, `automation/ship.py`, `docs/ai-ops/01_PROJECT_ANALYSIS.md`, `docs/ai-ops/README.md`, `docs/ai-ops/unused_assets.txt`
