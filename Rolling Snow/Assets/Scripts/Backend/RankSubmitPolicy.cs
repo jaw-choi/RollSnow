@@ -3,7 +3,7 @@ using System;
 // 랭킹 기록·조회 횟수를 줄이기 위한 판단 로직. Firebase에 의존하지 않아 EditMode 테스트로 검증한다.
 public static class RankSubmitPolicy
 {
-    public const float RankListCacheSeconds = 60f;
+    public const float RankListCacheSeconds = 300f; // 비용 최소화: 랭킹 목록 읽기(문서 50개)를 5분에 한 번으로
     public const int NotSubmitted = -1;
 
     // 같은 날 이미 같거나 높은 점수를 올렸으면 다시 쓰지 않는다. 닉네임 변경처럼 강제할 때만 예외.

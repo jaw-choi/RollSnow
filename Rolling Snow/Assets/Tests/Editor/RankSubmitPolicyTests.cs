@@ -41,15 +41,15 @@ public class RankSubmitPolicyTests
     }
 
     [Test]
-    public void ListCache_FreshWithin60Seconds_SameDay()
+    public void ListCache_FreshWithin5Minutes_SameDay()
     {
-        Assert.IsTrue(RankSubmitPolicy.IsListCacheFresh(130f, 100f, "20261204", "20261204", 50, 50, true));
+        Assert.IsTrue(RankSubmitPolicy.IsListCacheFresh(390f, 100f, "20261204", "20261204", 50, 50, true));
     }
 
     [Test]
     public void ListCache_Stale_WhenExpiredOrNewDayOrBiggerRequestOrEmpty()
     {
-        Assert.IsFalse(RankSubmitPolicy.IsListCacheFresh(161f, 100f, "20261204", "20261204", 50, 50, true));
+        Assert.IsFalse(RankSubmitPolicy.IsListCacheFresh(401f, 100f, "20261204", "20261204", 50, 50, true));
         Assert.IsFalse(RankSubmitPolicy.IsListCacheFresh(110f, 100f, "20261204", "20261205", 50, 50, true));
         Assert.IsFalse(RankSubmitPolicy.IsListCacheFresh(110f, 100f, "20261204", "20261204", 10, 50, true));
         Assert.IsFalse(RankSubmitPolicy.IsListCacheFresh(110f, 100f, "20261204", "20261204", 50, 50, false));
