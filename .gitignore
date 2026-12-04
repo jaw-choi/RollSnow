@@ -101,3 +101,6 @@ InitTestScene*.unity*
 # other
 .DS_Store
 Thumbs.db
+# AI ops automation
+automation/.graph_state.sqlite*
+__pycache__/
