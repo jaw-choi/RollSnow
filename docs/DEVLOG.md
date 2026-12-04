@@ -169,3 +169,11 @@
 - **어떻게:** 9:16보다 넓으면 높이 맞춤, 길쭉하면 너비 맞춤으로 자동 전환. 위·아래에 붙은 UI는 Screen.safeArea만큼 이동. Figma 1080x1920 틀은 화면 전체로 늘리고 안쪽 요소를 위·가운데·아래 구역별로 다시 고정(기준 해상도 위치는 유지, 크기 배율 반영). 원래 화면 밖에 잘려 있던 스킨착용 버튼은 안으로. 기기 5종 캡처로 전후 비교, EditMode 27/27
 - **배운 점:** 캡처 도구에서 Overlay 캔버스는 렌더 텍스처에 안 그려져 ScreenSpaceCamera로 바꿔야 하고, 캔버스 크기가 정해진 뒤에 맞춤을 적용해야 한다. 화면 크기에 가까운 결과창을 배경으로 오인하지 않도록 배경 판정은 '그림 없는 틀 안의 맨 뒤 요소'로 좁혔다
 - **변경 파일:** `Rolling Snow/Assets/Scenes/01_MainMenu.unity`, `Rolling Snow/Assets/Scenes/02_Achievement.unity`, `Rolling Snow/Assets/Scenes/05_Inventory.unity`, `Rolling Snow/Assets/Editor/UIAnchorFixer.cs`, `Rolling Snow/Assets/Editor/UIAnchorFixer.cs.meta`, `Rolling Snow/Assets/Editor/UIScreenshotTool.cs`, `Rolling Snow/Assets/Editor/UIScreenshotTool.cs.meta`, `Rolling Snow/Assets/Scripts/UI/CoverScreen.cs`, `Rolling Snow/Assets/Scripts/UI/CoverScreen.cs.meta`, `Rolling Snow/Assets/Scripts/UI/ScreenFit.cs`, `Rolling Snow/Assets/Scripts/UI/ScreenFit.cs.meta`, `docs/ai-ops/07_UI_SCREEN_FIT.md`, `docs/ai-ops/img/`
+
+## 2026-12-04 11:24 — 게임플레이 계획에 결정 사항 기록
+- **브랜치:** `docs/gameplay-decisions`
+- **무엇을:** 조작 통일(완료), 디자이너는 추후, 일일 랭킹은 날짜 시드 결정을 계획 문서에 기록
+- **왜:** 감독관 결정을 문서에 남겨 다음 작업의 기준으로 삼기 위함
+- **어떻게:** 06_GAMEPLAY_PLAN.md의 '정해 주셔야 할 것' 절을 '결정 사항'으로 교체
+- **배운 점:** 결정은 바로 문서로 남겨야 이후 작업자가 같은 질문을 반복하지 않는다
+- **변경 파일:** `docs/ai-ops/06_GAMEPLAY_PLAN.md`
