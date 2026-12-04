@@ -34,6 +34,19 @@
 8. **[문서] README가 실제와 다릅니다.** README에는 Unity 2022.3, `Main.unity`, `Scripts/Gameplay/` 같은 폴더가 적혀 있지만 실제는 Unity 6.3, `00_Logo`~`06_Settings` 씬, 다른 폴더 구조입니다.
 9. **[저장소] SDK가 저장소를 무겁게 합니다.** `Assets/Firebase` 391MB(Android용 m2repository 포함), `Plugins` 162MB, `GeneratedLocalRepo` 24MB가 Git에 들어 있습니다. → Firebase는 UPM 패키지(tgz 또는 레지스트리)로 바꾸면 Assets에서 빠집니다.
 10. **[설정] `google-services.json`이 커밋되어 있습니다.** 비밀 키는 아니지만 공개 저장소가 된다면 Firebase API 키 제한(Android 패키지명·SHA 지문)과 Firestore 보안 규칙을 반드시 점검해야 합니다.
+11. **[보안] 랭킹 점수를 클라이언트가 직접 씁니다.** `BackendRank`가 `leaderboards/.../entries/{uid}`에 점수를 바로 `SetAsync`합니다. Firestore 규칙에서 막지 않으면 조작된 점수로 1등을 하고 `DailyRankReward` 보상까지 받을 수 있습니다. 함수 호출에 붙는 `functionSignatureKey`도 앱 안에 있어 비밀이 아닙니다. → 점수 제출을 Cloud Function으로 옮기고, 플레이 시간 대비 점수 상한 같은 서버 검증을 넣습니다.
+12. **[보안] 게스트 계정 비밀번호가 평문입니다.** 자동 로그인용 `guest.local` 이메일·비밀번호를 `PlayerPrefs`에 평문 저장합니다(`BackendManager.SaveCredentials`). → Firebase 익명 로그인(`SignInAnonymouslyAsync`)으로 바꾸면 비밀번호 자체가 필요 없습니다.
+
+### Firebase 사용 범위
+
+| 기능 | 용도 | 위치 |
+|---|---|---|
+| Auth | 게스트 자동 가입·로그인 (랜덤 이메일/비밀번호) | `BackendManager`, `Backend/BackendLogin.cs` |
+| Firestore `users/{uid}` | uid, 닉네임, 생성 시각, 최고 점수 | `Backend/UserData.cs` (클래스명 `BackendGameData`) |
+| Firestore `leaderboards/{id}/daily/{yyyyMMdd}/entries/{uid}` | 일일 랭킹(KST 기준) | `Backend/BackendRank.cs` |
+| Cloud Functions `DailyRankReward` | 어제 랭킹 보상 확인·지급 | `Backend/BackendRankReward.cs` |
+
+골드·하트·스킨·업적·출석은 Firebase에 없고 기기에만 저장됩니다.
 
 ## 4. 최적화 후보
 
@@ -59,7 +72,7 @@
 | Prefabs | 28 | 0.61 MB | `Particle System.prefab`, `SettingsPanel.prefab`, `SHOP Variant.prefab`, `death motion/*.svg` 중복본(`IMG_1862 1.svg` 등) |
 | Audio | 3 | 0.36 MB | `deathSound.wav`, `curve.wav`, 확장자 없는 `curve` |
 | Figma | 3 | 0.24 MB | `Figma/Pages/*.prefab` (Figma 임포트 산출물) |
-| Scripts | 8 | 0.03 MB | `UserData.cs`, `AchievementRewardPopup.cs`, `NoHeartsRestartMessage.cs`, `SettingsAudioUI.cs`, `MenuManager.cs`, `PlayButton.cs`, `LocalizedSpriteRenderer.cs`, `FinishLine.cs` |
+| Scripts | 7 | 0.02 MB | `AchievementRewardPopup.cs`, `NoHeartsRestartMessage.cs`, `SettingsAudioUI.cs`, `MenuManager.cs`, `PlayButton.cs`, `LocalizedSpriteRenderer.cs`, `FinishLine.cs` |
 | 기타 | 5 | – | `Textures/track_texture.asset`, `Data/FigmaPrefabMap.asset`, `InputActions/Restart.inputactions` |
 
 그 밖에 확실히 정리할 것:

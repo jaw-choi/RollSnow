@@ -33,15 +33,20 @@ def main():
     for k in ("title", "what", "why", "how", "learned"):
         ap.add_argument(f"--{k}", required=True)
     ap.add_argument("--no-pr", action="store_true")
+    ap.add_argument("--paths", nargs="+", help="이 경로만 커밋 (기본: 변경 전체)")
+    ap.add_argument("--base", default="main", help="PR 대상 브랜치 (스택 PR이면 앞 브랜치)")
     a = ap.parse_args()
+    scope = ["--", *a.paths] if a.paths else []
 
     branch = git("branch", "--show-current")
     if branch in ("main", "master"):
         branch = f"auto/{datetime.now():%Y%m%d-%H%M%S}"
         git("checkout", "-b", branch)
 
-    changed = git("status", "--porcelain", strip=False)  # 앞 공백이 상태 열이라 strip 금지
-    files = [l[3:] for l in changed.splitlines() if l[3:] and not l[3:].startswith("docs/DEVLOG.md")]
+    changed = git("status", "--porcelain", *scope, strip=False)  # 앞 공백이 상태 열이라 strip 금지
+    files = [l[3:].strip('"') for l in changed.splitlines() if l[3:] and not l[3:].startswith("docs/DEVLOG.md")]
+    if not files:
+        sys.exit("커밋할 변경이 없습니다.")
     entry = (f"\n## {datetime.now():%Y-%m-%d %H:%M} — {a.title}\n"
              f"- **브랜치:** `{branch}`\n"
              f"- **무엇을:** {a.what}\n- **왜:** {a.why}\n- **어떻게:** {a.how}\n"
@@ -55,7 +60,10 @@ def main():
     with open(DEVLOG, "a", encoding="utf-8") as fh:
         fh.write(entry)
 
-    git("add", "-A")
+    if a.paths:
+        git("add", "-A", "--", *a.paths, str(DEVLOG.relative_to(REPO)))
+    else:
+        git("add", "-A")
     body = f"무엇을: {a.what}\n왜: {a.why}\n어떻게: {a.how}\n배운 점: {a.learned}"
     git("commit", "-m", a.title, "-m", body)
     git("push", "-u", "origin", branch)
@@ -67,7 +75,7 @@ def main():
     if existing:
         print(existing)
         return
-    pr = subprocess.run(["gh", "pr", "create", "--base", "main", "--head", branch, "--title", a.title,
+    pr = subprocess.run(["gh", "pr", "create", "--base", a.base, "--head", branch, "--title", a.title,
                          "--body", body.replace("\n", "\n\n") + "\n\n자세한 내용: docs/DEVLOG.md"],
                         cwd=REPO, capture_output=True, text=True, encoding="utf-8")
     if pr.returncode != 0:

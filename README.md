@@ -3,7 +3,7 @@
 미니멀 엔드리스 러너 게임입니다. 눈 덮인 슬로프를 내려가며 장애물을 피하고 최대한 멀리, 높은 점수를 달성하는 것이 목표입니다.
 
 - 플랫폼: Android
-- 엔진: Unity 6.0
+- 엔진: Unity 6.3 LTS (6000.3.10f1), URP 2D
 - 장르: Endless Runner / Arcade
 - 플레이 시간: 짧게 반복 플레이에 최적화
 
@@ -16,55 +16,56 @@
 6. 최고점 갱신 및 재시작
 
 ## 조작
-- 탭: 좌측 탭은 왼쪽, 우측 탭은 오른쪽 이동
-
-현재 프로젝트에서 실제 적용한 방식에 맞춰 위 문장 중 하나만 남기면 됩니다.
+- 화면 아무 곳이나 탭: 진행 방향을 좌↔우로 전환
+- 길게 누르기: 방향이 서서히 전환
 
 ## 주요 기능
-- 엔드리스 진행 맵(세그먼트 재활용)
-- 장애물 스폰 및 충돌 처리
-- 점수(거리) 및 최고점 로컬 저장
-- 게임 오버, 재시작 UI
-- 난이도 증가(시간에 따른 속도 증가)
+- 엔드리스 진행 맵(세그먼트 재활용, `WorldScroller`)
+- 장애물 충돌, 눈덩이 성장, 아이템·파워업, 무적
+- 점수(거리) 및 최고점, 골드·하트(시간 회복)
+- 스킨 뽑기·인벤토리, 업적, 출석 보상
+- Firebase 로그인(게스트)·닉네임·일일 랭킹·랭킹 보상
+- 한/영 로컬라이징, 설정(사운드·햅틱)
 
 ## 스크린샷 / 데모
 - Gameplay GIF: docs/media/gameplay.gif
 - Screenshots: docs/media/
 
 ## 개발 환경
-- Unity: 2022.3.x LTS 권장
-- Build Target: Android
+- Unity: 6000.3.10f1 (6.3 LTS)
+- Build Target: Android (`com.BeoMeoStudio.RollingSnow`)
 - Scripting Backend: IL2CPP 권장
 - Target API: 35 이상 권장
 
 ## 프로젝트 열기
 1. Unity Hub 실행
 2. Add project from disk 선택
-3. 이 레포 폴더 선택
+3. 이 레포의 `Rolling Snow` 폴더 선택
 4. Open
 
-## 메인 씬
-- Assets/Scenes/Main.unity
-
-프로젝트에 맞는 씬 경로로 수정하세요.
+## 씬 (빌드 순서)
+- `Assets/Scenes/00_Logo.unity` → `01_MainMenu` → `02_Achievement` / `03_Shop` / `04_GameScene` / `05_Inventory` / `06_Settings`
 
 ## 폴더 구조
-- Assets/
-  - Scenes/
-  - Scripts/
-    - Gameplay/
-    - Input/
-    - UI/
-    - Systems/
-  - Prefabs/
-  - Art/
-  - Audio/
-- docs/
-  - media/
-- ProjectSettings/
+- `Rolling Snow/` (Unity 프로젝트)
+  - `Assets/Scenes/`
+  - `Assets/Scripts/` — 게임플레이(루트), `Managers/`, `Backend/`, `UI/`, `Skins/`, `Achievements/`, `Attendance/`, `Localization/`, `Core/`, `Utils/`
+  - `Assets/Tests/Editor/` — EditMode 테스트
+  - `Assets/Prefabs/`, `Assets/Materials/`, `Assets/Audio/`, `Assets/Fonts/`, `Assets/Figma/`
+- `automation/` — 피드백 자동 개선 파이프라인, 커밋·보고 자동화
+- `docs/` — `DEVLOG.md`(커밋별 기록), `ai-ops/`(분석·아키텍처·로드맵)
+- `feedback/` — 처리할 유저 피드백
 
 ## 실행 방법
-- Unity 에디터에서 Main 씬을 열고 Play 버튼 실행
+- Unity 에디터에서 `00_Logo` 씬을 열고 Play 버튼 실행
+
+## 테스트
+- Unity: Window > General > Test Runner > EditMode > Run All
+- CLI: `unity test "Rolling Snow" --mode EditMode`
+
+## 커밋 방법
+- `python automation/ship.py --title ... --what ... --why ... --how ... --learned ...`
+- `docs/DEVLOG.md` 기록, 커밋, 푸시, PR 생성을 한 번에 합니다. main에 직접 푸시하지 않습니다.
 
 ## Android 빌드
 1. File > Build Settings

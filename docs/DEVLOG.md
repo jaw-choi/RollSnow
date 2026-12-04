@@ -17,3 +17,43 @@
 - **어떻게:** git status --porcelain 결과는 strip하지 않도록 git() 헬퍼에 strip 옵션 추가
 - **배운 점:** porcelain 형식은 앞 두 글자가 상태 열이라 첫 줄 앞 공백이 의미를 가짐. 출력 전체를 strip하면 첫 줄만 깨짐
 - **변경 파일:** `automation/ship.py`, `docs/ai-ops/README.md`
+
+## 2026-12-04 09:31 — 골드·하트 EditMode 테스트 14개 추가
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** Assets/Tests/Editor/EconomyTests.cs: GoldSystem 7개(초기값, 저장, 음수 무시, 잔액 부족, 차감, 상한, 로드), HeartSystem 7개(초기 최대, 소모, 0개 소모 실패, 재시작 후 회복, 회복 상한, 미래 타임스탬프, 최대 초과 지급)
+- **왜:** 자동 테스트가 하나도 없어 자동 개선 파이프라인의 검증 단계가 컴파일 확인밖에 못 했음. 재화는 버그가 나면 유저 피해가 큰 영역
+- **어떻게:** asmdef 없이 Editor 폴더에 두어 Assembly-CSharp-Editor에서 게임 클래스를 바로 참조. 실제 PlayerPrefs 키를 쓰므로 SetUp에서 백업, TearDown에서 복원. 시간은 저장된 타임스탬프를 과거로 돌려 재현. unity test 배치 실행으로 14/14 통과
+- **배운 점:** EditMode에서 AddComponent는 Awake를 부르지 않아 싱글턴·DontDestroyOnLoad 부작용 없이 테스트할 수 있음. 게임 코드에 asmdef가 없으면 테스트 asmdef가 Assembly-CSharp를 참조할 수 없으므로 Editor 폴더 방식이 가장 간단함
+- **변경 파일:** `Rolling Snow/Assets/Tests.meta`, `Rolling Snow/Assets/Tests/`
+
+## 2026-12-04 09:31 — GameManager 매 프레임 작업 줄이기 (점수 갱신, 업적 검사, 라벨 검색)
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** 점수 텍스트는 표시 점수가 바뀔 때만 갱신, 업적 검사는 0.25초 간격, 점수 라벨을 못 찾으면 전체 검색 재시도를 1초 간격으로 제한
+- **왜:** 매 프레임 int.ToString() 문자열 할당(GC)과 업적마다 PlayerPrefs 조회(Android에서는 JNI 호출)가 일어남. 라벨이 없으면 FindObjectsOfType를 매 프레임 반복할 수 있었음
+- **어떻게:** lastShownScore 캐시, Time.unscaledTime 기반 타이머 2개. 라벨 검색 실패 시에만 다음 검색 시각을 미루고, 씬 전환 시 초기화. 아이템 획득 시의 업적 검사(RegisterScoreItemPickup 등)는 그대로 즉시 실행
+- **배운 점:** 업적 달성 판정이 최대 0.25초 늦어질 수 있지만 체감 차이는 없음. 플레이 중 Profiler로 GC Alloc 전후 비교를 다음에 기록할 것
+- **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`
+
+## 2026-12-04 09:31 — com.unity.pipeline 패키지 추가 (CLI로 에디터 제어·검증)
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** Unity Pipeline 패키지 1.0.1 추가
+- **왜:** 자동 개선 파이프라인의 verify 단계(unity recompile)와 unity command로 실행 중인 에디터를 제어하려면 필요
+- **어떻게:** unity pipeline install로 manifest에 추가
+- **배운 점:** 에디터가 이미 열려 있으면 창에 포커스가 가야 패키지를 불러옴. PC가 잠금 상태면 포커스를 줄 수 없어 배치 모드 테스트로 대신 검증함
+- **변경 파일:** `Rolling Snow/Packages/manifest.json`, `Rolling Snow/Packages/packages-lock.json`
+
+## 2026-12-04 09:32 — README 현행화, Firebase 분석 추가, 미사용 검사 오탐 수정, ship.py 부분 커밋 지원
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** README를 실제 구조(Unity 6.3, 씬, 조작, 폴더, 테스트·커밋 방법)로 수정. 분석 문서에 Firebase 사용 범위와 보안 문제 2건(클라 직접 점수 기록, 게스트 비밀번호 평문) 추가. find_unused_assets가 파일명과 다른 클래스명을 놓치던 오탐 수정(UserData.cs, 83→82개). ship.py에 --paths, --base 옵션 추가
+- **왜:** README가 Unity 2022·Main.unity 등 실제와 달랐음. 감독관 질문(Firebase 용도)에 답하며 보안 위험을 발견. 미사용 목록에 실제 사용 중인 파일이 있었음. 커밋을 목적별로 나누려면 부분 커밋이 필요
+- **어떻게:** README는 바뀐 섹션만 수정. 검사기는 파일 안의 class/struct/enum/interface 선언 이름까지 참조 검색. ship.py는 지정 경로와 DEVLOG만 add
+- **배운 점:** Unity는 MonoBehaviour만 파일명=클래스명을 요구하고 일반 클래스는 아니므로, 파일명만으로 사용 여부를 판단하면 안 됨
+- **변경 파일:** `README.md`, `automation/find_unused_assets.py`, `automation/ship.py`, `docs/ai-ops/01_PROJECT_ANALYSIS.md`, `docs/ai-ops/README.md`, `docs/ai-ops/unused_assets.txt`
+
+## 2026-12-04 09:38 — Firebase 최적화 계획 문서 추가
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** docs/ai-ops/05_FIREBASE_PLAN.md: 현재 사용 범위·용량·요청 흐름 분석과 0~4단계 계획(확인, SDK 정리, 요청 줄이기, 보안, 활용)
+- **왜:** 감독관 요청: Firebase 부분 최적화 계획 제시
+- **어떻게:** Firebase 폴더별 용량 측정, 백엔드 스크립트의 읽기/쓰기 호출 흐름 추적
+- **배운 점:** Firebase 용량의 대부분(약 350MB)이 에디터·데스크톱용 네이티브 라이브러리라 APK에는 안 들어감. 로그인 때 역대 최고점을 오늘 랭킹에 넣어 일일 랭킹이 사실상 역대 랭킹으로 동작함. 사용하지 않는 Storage 모듈이 설치돼 있음
+- **변경 파일:** `docs/ai-ops/README.md`, `docs/ai-ops/05_FIREBASE_PLAN.md`
