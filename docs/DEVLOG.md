@@ -17,3 +17,11 @@
 - **어떻게:** git status --porcelain 결과는 strip하지 않도록 git() 헬퍼에 strip 옵션 추가
 - **배운 점:** porcelain 형식은 앞 두 글자가 상태 열이라 첫 줄 앞 공백이 의미를 가짐. 출력 전체를 strip하면 첫 줄만 깨짐
 - **변경 파일:** `automation/ship.py`, `docs/ai-ops/README.md`
+
+## 2026-12-04 09:31 — 골드·하트 EditMode 테스트 14개 추가
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** Assets/Tests/Editor/EconomyTests.cs: GoldSystem 7개(초기값, 저장, 음수 무시, 잔액 부족, 차감, 상한, 로드), HeartSystem 7개(초기 최대, 소모, 0개 소모 실패, 재시작 후 회복, 회복 상한, 미래 타임스탬프, 최대 초과 지급)
+- **왜:** 자동 테스트가 하나도 없어 자동 개선 파이프라인의 검증 단계가 컴파일 확인밖에 못 했음. 재화는 버그가 나면 유저 피해가 큰 영역
+- **어떻게:** asmdef 없이 Editor 폴더에 두어 Assembly-CSharp-Editor에서 게임 클래스를 바로 참조. 실제 PlayerPrefs 키를 쓰므로 SetUp에서 백업, TearDown에서 복원. 시간은 저장된 타임스탬프를 과거로 돌려 재현. unity test 배치 실행으로 14/14 통과
+- **배운 점:** EditMode에서 AddComponent는 Awake를 부르지 않아 싱글턴·DontDestroyOnLoad 부작용 없이 테스트할 수 있음. 게임 코드에 asmdef가 없으면 테스트 asmdef가 Assembly-CSharp를 참조할 수 없으므로 Editor 폴더 방식이 가장 간단함
+- **변경 파일:** `Rolling Snow/Assets/Tests.meta`, `Rolling Snow/Assets/Tests/`
