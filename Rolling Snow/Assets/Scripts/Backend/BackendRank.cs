@@ -38,8 +38,24 @@ public class BackendRank
     const int DefaultLimit = 50;
 
     List<RankEntry> cachedEntries = new List<RankEntry>();
+    float cachedAt;
+    string cachedDateKey = string.Empty;
+    int cachedLimit;
+    bool hasListCache;
 
-    public IEnumerator RankInsert(int score)
+    const string LastSubmittedPrefKey = "Rank.LastSubmitted";
+
+    // 점수 제출을 Cloud Function(submitScore)으로 보낼지. 함수 배포 전에는 false로 둔다. (firebase/README.md 참고)
+    public static bool UseSubmitScoreFunction = false;
+    const string SubmitScoreFunctionName = "submitScore";
+
+    public void InvalidateRankListCache()
+    {
+        hasListCache = false;
+    }
+
+    // force: 닉네임 변경처럼 점수가 같아도 랭킹 항목을 다시 써야 할 때 true.
+    public IEnumerator RankInsert(int score, bool force = false)
     {
         if (!TryGetBackend(out FirebaseAuth auth, out FirebaseFirestore firestore))
         {
@@ -54,32 +70,68 @@ public class BackendRank
             yield break;
         }
 
+        string dateKey = GetDateKey();
+        int alreadySubmitted = RankSubmitPolicy.DecodeSubmitted(
+            PlayerPrefs.GetString(LastSubmittedPrefKey, string.Empty), user.UserId, dateKey);
+        if (!RankSubmitPolicy.ShouldSubmit(score, alreadySubmitted, force))
+            yield break;
+
         yield return BackendGameData.Instance.EnsureUserDocument();
 
-        string dateKey = GetDateKey();
         string nickname = BackendManager.Instance != null ? BackendManager.Instance.Nickname : string.Empty;
 
-        var entryRef = GetEntriesCollection(firestore, dateKey).Document(user.UserId);
-        var data = new Dictionary<string, object>
+        Exception error;
+        if (UseSubmitScoreFunction)
         {
-            { "uid", user.UserId },
-            { "nickname", nickname ?? string.Empty },
-            { "score", score },
-            { "dateKey", dateKey },
-            { "updatedAt", FieldValue.ServerTimestamp }
-        };
+            var functions = BackendManager.Instance != null ? BackendManager.Instance.Functions : null;
+            if (functions == null)
+            {
+                Debug.LogWarning("Rank insert skipped: Functions is not initialized.");
+                yield break;
+            }
 
-        var task = entryRef.SetAsync(data, SetOptions.MergeAll);
-        yield return new WaitUntil(() => task.IsCompleted);
-
-        if (task.Exception != null)
+            var payload = new Dictionary<string, object>
+            {
+                { "leaderboardId", RankUuid },
+                { "dateKey", dateKey },
+                { "score", score },
+                { "nickname", nickname ?? string.Empty }
+            };
+            var callTask = functions.GetHttpsCallable(SubmitScoreFunctionName).CallAsync(payload);
+            yield return new WaitUntil(() => callTask.IsCompleted);
+            error = callTask.Exception;
+        }
+        else
         {
-            Debug.LogError("Rank update failed: " + task.Exception.GetBaseException().Message);
+            // 랭킹 항목과 사용자 문서를 한 번의 원자적 쓰기로 묶는다(예전: 쓰기 2번, 중간 실패 시 불일치).
+            var entryRef = GetEntriesCollection(firestore, dateKey).Document(user.UserId);
+            var entryData = new Dictionary<string, object>
+            {
+                { "uid", user.UserId },
+                { "nickname", nickname ?? string.Empty },
+                { "score", score },
+                { "dateKey", dateKey },
+                { "updatedAt", FieldValue.ServerTimestamp }
+            };
+
+            var batch = firestore.StartBatch();
+            batch.Set(entryRef, entryData, SetOptions.MergeAll);
+            BackendGameData.Instance.AddScoreUpdate(batch, firestore, user.UserId, score);
+            var commitTask = batch.CommitAsync();
+            yield return new WaitUntil(() => commitTask.IsCompleted);
+            error = commitTask.Exception;
+        }
+
+        if (error != null)
+        {
+            Debug.LogError("Rank update failed: " + error.GetBaseException().Message);
             yield break;
         }
 
-        Debug.Log("Rank update success.");
-        yield return BackendGameData.Instance.GameDataUpdate(score, null);
+        PlayerPrefs.SetString(LastSubmittedPrefKey, RankSubmitPolicy.EncodeSubmitted(user.UserId, dateKey, score));
+        PlayerPrefs.Save();
+        BackendGameData.Instance.SetLocalScore(score);
+        InvalidateRankListCache();
 
         if (RankingPanelUI.Instance != null && RankingPanelUI.Instance.IsVisible())
             RankingPanelUI.Instance.RefreshRankings();
@@ -98,7 +150,17 @@ public class BackendRank
             yield break;
         }
 
-        var query = GetEntriesCollection(firestore, GetDateKey()).OrderByDescending("score").Limit(Mathf.Max(1, limit));
+        string dateKey = GetDateKey();
+        limit = Mathf.Max(1, limit);
+        if (RankSubmitPolicy.IsListCacheFresh(Time.realtimeSinceStartup, cachedAt, cachedDateKey, dateKey,
+                                              cachedLimit, limit, hasListCache))
+        {
+            int count = Mathf.Min(limit, cachedEntries.Count);
+            onComplete(true, cachedEntries.GetRange(0, count));
+            yield break;
+        }
+
+        var query = GetEntriesCollection(firestore, dateKey).OrderByDescending("score").Limit(limit);
         var task = query.GetSnapshotAsync(Source.Server);
         yield return new WaitUntil(() => task.IsCompleted);
 
@@ -139,9 +201,12 @@ public class BackendRank
             }
         }
 
-        Debug.Log("Rank list fetch success. count=" + entries.Count);
         cachedEntries = entries;
-        onComplete(true, entries);
+        cachedAt = Time.realtimeSinceStartup;
+        cachedDateKey = dateKey;
+        cachedLimit = limit;
+        hasListCache = true;
+        onComplete(true, new List<RankEntry>(entries));
     }
 
     public bool TryGetRankList(out List<RankEntry> entries)
@@ -238,21 +303,7 @@ public class BackendRank
 
     static string GetDateKey()
     {
-        DateTime kst = GetKoreaNow();
-        return kst.ToString("yyyyMMdd");
-    }
-
-    static DateTime GetKoreaNow()
-    {
-        try
-        {
-            var tz = TimeZoneInfo.FindSystemTimeZoneById("Korea Standard Time");
-            return TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, tz);
-        }
-        catch
-        {
-            return DateTime.UtcNow.AddHours(9);
-        }
+        return RankSubmitPolicy.GetKoreaDateKey(DateTime.UtcNow);
     }
 
     static bool TryGetBackend(out FirebaseAuth auth, out FirebaseFirestore firestore)

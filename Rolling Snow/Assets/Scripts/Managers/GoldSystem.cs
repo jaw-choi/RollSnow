@@ -82,6 +82,7 @@ public class GoldSystem : MonoBehaviour
         if (currentGold == clamped)
             return;
 
+        AnalyticsClient.Track("currency_change", "currency", "gold", "delta", clamped - currentGold, "balance", clamped);
         currentGold = clamped;
         SaveState();
         Notify();
@@ -104,6 +105,7 @@ public class GoldSystem : MonoBehaviour
         if (currentGold < amount)
             return false;
 
+        AnalyticsClient.Track("currency_change", "currency", "gold", "delta", -amount, "balance", currentGold - amount);
         currentGold -= amount;
         SaveState();
         Notify();

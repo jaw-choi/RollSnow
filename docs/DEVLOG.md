@@ -57,3 +57,51 @@
 - **어떻게:** Firebase 폴더별 용량 측정, 백엔드 스크립트의 읽기/쓰기 호출 흐름 추적
 - **배운 점:** Firebase 용량의 대부분(약 350MB)이 에디터·데스크톱용 네이티브 라이브러리라 APK에는 안 들어감. 로그인 때 역대 최고점을 오늘 랭킹에 넣어 일일 랭킹이 사실상 역대 랭킹으로 동작함. 사용하지 않는 Storage 모듈이 설치돼 있음
 - **변경 파일:** `docs/ai-ops/README.md`, `docs/ai-ops/05_FIREBASE_PLAN.md`
+
+## 2026-12-04 09:47 — Firebase SDK 정리: 미사용 Storage 모듈, tvOS·Linux 네이티브 라이브러리 제거
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** Firebase Storage(dll, 네이티브 라이브러리, 의존성 XML, m2repository, 에디터 아이콘) 제거, Assets/Plugins/tvOS 제거, x86_64 Linux용 .so 제거, mainTemplate.gradle과 AndroidResolverDependencies.xml에서 firebase-storage 의존성 삭제
+- **왜:** Storage는 코드에서 사용 0곳. tvOS·Linux는 빌드 대상이 아님. 저장소 약 210MB 감소, Android/iOS 빌드에서 Storage 라이브러리 제외
+- **어떻게:** git rm으로 추적 파일 삭제, EDM4U가 생성한 gradle 템플릿의 storage 줄을 직접 삭제(다음 Resolve 때도 Storage 의존성 XML이 없으므로 다시 생기지 않음). iOS가 출시돼 있어 iOS용 파일과 Mac 에디터용 .bundle은 유지
+- **배운 점:** iOS를 빌드하려면 Mac이 필요하므로 iOS 출시 = Mac 에디터용 Firebase .bundle이 필요하다는 뜻. Firebase 용량 대부분은 에디터·데스크톱용이라 APK 크기와는 무관함
+- **변경 파일:** `Rolling Snow/Assets/Editor Default Resources/Firebase/fb_storage.png`, `Rolling Snow/Assets/Editor Default Resources/Firebase/fb_storage.png.meta`, `Rolling Snow/Assets/Editor Default Resources/Firebase/fb_storage_dark.png`, `Rolling Snow/Assets/Editor Default Resources/Firebase/fb_storage_dark.png.meta`, `Rolling Snow/Assets/Firebase/Editor/FirebaseStorage_version-13.7.0_manifest.txt`, `Rolling Snow/Assets/Firebase/Editor/FirebaseStorage_version-13.7.0_manifest.txt.meta`, `Rolling Snow/Assets/Firebase/Editor/StorageDependencies.xml`, `Rolling Snow/Assets/Firebase/Editor/StorageDependencies.xml.meta`, `Rolling Snow/Assets/Firebase/Plugins/Firebase.Storage.dll`, `Rolling Snow/Assets/Firebase/Plugins/Firebase.Storage.dll.meta`, `Rolling Snow/Assets/Firebase/Plugins/iOS/Firebase.Storage.dll`, `Rolling Snow/Assets/Firebase/Plugins/iOS/Firebase.Storage.dll.meta`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppApp-13_7_0.so`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppApp-13_7_0.so.meta`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppAuth.so` 외 41개
+
+## 2026-12-04 10:03 — Firebase 요청 줄이기 + 신규 유저 익명 로그인 + submitScore 전환 스위치
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** 사용자 문서 세션 캐시(로그인 시 읽기 3→1), 랭킹·사용자 문서 쓰기를 WriteBatch 하나로, 같은 날 같거나 낮은 점수 재기록 생략, 랭킹 목록 60초 캐시, 닉네임 변경 시 중복 쓰기 제거, BackendManager 정보 로그를 에디터·개발 빌드에서만, 시간대 조회를 UTC+9 고정으로, 신규 유저 익명 로그인(실패 시 기존 이메일 게스트), BackendRank.UseSubmitScoreFunction 스위치(기본 꺼짐). 판단 로직은 RankSubmitPolicy로 분리하고 테스트 8개 추가
+- **왜:** Firebase 최적화 계획 2·3단계. 같은 문서를 반복해서 읽고 쓰던 요청을 줄이고, 비밀번호를 기기에 평문 저장하지 않게 하며, 서버 검증 함수로 옮길 준비
+- **어떻게:** TryGetNickname이 읽은 스냅샷을 BackendGameData에 넘겨 재사용, ensuredUid 플래그. 마지막 제출을 'uid|날짜|점수' 한 줄로 PlayerPrefs에 저장. 익명 로그인은 저장된 게스트 자격 증명이 없을 때만 시도해 기존 유저의 uid가 바뀌지 않게 함. 로그는 [Conditional] 래퍼로 릴리스에서 호출 자체를 제거. Unity 배치 테스트 24/24 통과
+- **배운 점:** FindSystemTimeZoneById('Korea Standard Time')는 Windows 전용 ID라 Android/iOS에서 매번 예외 후 대체값을 썼음. 사용자 문서 생성 시 TheBackend 예제 데이터(Starter Sword 등)가 그대로 저장되고 있음 — 보상 함수가 이 필드를 쓰는지 몰라 이번엔 건드리지 않음
+- **변경 파일:** `Rolling Snow/Assets/Scripts/Backend/BackendLogin.cs`, `Rolling Snow/Assets/Scripts/Backend/BackendRank.cs`, `Rolling Snow/Assets/Scripts/Backend/UserData.cs`, `Rolling Snow/Assets/Scripts/Managers/BackendManager.cs`, `Rolling Snow/Assets/Scripts/Backend/RankSubmitPolicy.cs`, `Rolling Snow/Assets/Scripts/Backend/RankSubmitPolicy.cs.meta`, `Rolling Snow/Assets/Tests/Editor/RankSubmitPolicyTests.cs`, `Rolling Snow/Assets/Tests/Editor/RankSubmitPolicyTests.cs.meta`
+
+## 2026-12-04 10:04 — Firebase 서버 코드: 보안 규칙 2종, submitScore 함수, 규칙 테스트
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** firebase/firestore.rules(전환기), firestore.strict.rules(최종), functions/submitScore(입력 검증, 역대 최고점 유지, 3초 연속 제출 제한, App Check 옵션), 규칙 에뮬레이터 테스트, 함수 검증 단위 테스트, 배포 순서 README
+- **왜:** 클라이언트가 랭킹 점수를 직접 써서 조작이 가능. 출시된 앱을 깨지 않고 단계적으로 막기 위해 규칙을 두 단계로 나눔
+- **어떻게:** 전환기 규칙은 지금 앱의 쓰기 형태(필드 5개, 점수 증가만)를 허용하고 나머지를 거부. 함수는 기존 DailyRankReward와 codebase를 분리해 배포해도 기존 함수가 지워지지 않게 함. Unity Android 모듈에 들어 있는 OpenJDK로 Firestore 에뮬레이터를 돌려 규칙 테스트 9/9, 8/8 통과, 함수 검증 6/6 통과. 배포는 하지 않음
+- **배운 점:** 앱은 FirebaseFunctions.DefaultInstance(us-central1)로 호출하므로 함수 리전을 서울로 두면 호출이 실패함 — 처음에 서울로 썼다가 기본 리전으로 수정. 기존 보안 규칙을 모르므로 배포 전에 콘솔의 현재 규칙을 백업하고 비교해야 함
+- **변경 파일:** `firebase/`
+
+## 2026-12-04 10:04 — AWS 유저 데이터 수집·일일 지표 (Terraform, Lambda, Unity 클라이언트)
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** aws/analytics: API Gateway → Lambda(검증) → Firehose → S3 → Glue/Athena, EventBridge 매일 09:00 KST 일일 지표 Lambda. Unity AnalyticsClient(설정 에셋 없으면 꺼짐)와 이벤트 5종(session_start, run_start, run_end, currency_change, gacha_pull). 일일 보고 메일에 AWS 지표 섹션 추가
+- **왜:** 감독관 결정: 유저 행동 분석은 AWS로. 사망 지점·플레이 시간·재화 흐름을 보고 난이도와 밸런스를 조정하기 위함
+- **어떻게:** Terraform으로 전부 코드화(고정비 리소스 없음, Athena 쿼리당 1GB 상한, 원본 365일 보관). 기기 ID는 SHA-256 해시만 전송. terraform validate 통과, Lambda 단위 테스트 9/9, Unity 테스트 포함 24/24 통과. AWS 세션이 만료돼 배포는 하지 않음
+- **배운 점:** HTTP API에는 CloudFront 국가 헤더가 없어 국가 필드는 뺌. Firehose 파티션은 UTC 날짜라 KST 일 집계와 9시간 어긋남(README에 한계로 기록)
+- **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`, `Rolling Snow/Assets/Scripts/Managers/GoldSystem.cs`, `Rolling Snow/Assets/Scripts/UI/RandomRewardButton.cs`, `automation/daily_report.py`, `Rolling Snow/Assets/Scripts/Analytics.meta`, `Rolling Snow/Assets/Scripts/Analytics/`, `Rolling Snow/Assets/Tests/Editor/AnalyticsClientTests.cs`, `Rolling Snow/Assets/Tests/Editor/AnalyticsClientTests.cs.meta`, `aws/`
+
+## 2026-12-04 10:04 — Firebase 계획 진행 상황 기록, 서명 키 관련 분석 정정
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** 05_FIREBASE_PLAN.md에 단계별 진행 상황 표 추가, 01·05 문서의 'functionSignatureKey가 앱 안에 있다'는 내용 정정
+- **왜:** 작업 결과를 문서에 남기고, 틀린 분석을 바로잡기 위해
+- **어떻게:** BackendRankReward.FunctionKey를 설정하는 코드가 없음을 확인(빈 값이면 전송하지 않음)
+- **배운 점:** 보안 판단은 필드 존재만 보지 말고 값이 실제로 채워지는지까지 추적해야 함
+- **변경 파일:** `docs/ai-ops/01_PROJECT_ANALYSIS.md`, `docs/ai-ops/05_FIREBASE_PLAN.md`
+
+## 2026-12-04 10:21 — Android 내보내기 빌드 진입점(CIBuild)
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** unity build --execute-method CIBuild.ExportAndroidProject 로 Android Gradle 프로젝트를 내보내는 에디터 스크립트 추가
+- **왜:** Unity CLI는 Android 기본 빌드가 없어 진입점이 필요. Firebase Storage 제거 후 Android 빌드가 깨지지 않았는지 서명 키 없이 확인하기 위함
+- **어떻게:** exportAsGoogleAndroidProject=true로 활성 씬을 빌드하고 실패 시 종료 코드 1. 출력 경로는 CLI가 넘기는 -buildOutput 사용. 검증 결과: errors=0, warnings=27, 내보낸 gradle에 firebase-storage 없음
+- **배운 점:** EDM4U가 빌드 중 settingsTemplate.gradle에 절대 경로를 써 넣고 AndroidResolverDependencies.xml을 바꾸므로 빌드 후 되돌려야 다른 PC에서 깨지지 않는다
+- **변경 파일:** `Rolling Snow/Assets/Editor/CIBuild.cs`, `Rolling Snow/Assets/Editor/CIBuild.cs.meta`

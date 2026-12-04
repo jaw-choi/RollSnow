@@ -5,6 +5,7 @@
   python automation/daily_report.py
 """
 import json
+import os
 import subprocess
 import sys
 from datetime import datetime, timedelta
@@ -53,8 +54,30 @@ def main():
            "\n## 지난 24시간 커밋\n" + (commits or "- 없음"),
            "\n## 열린 PR (검토 필요)\n" + ("\n".join(f"- #{p['number']} {p['title']} — {p['url']}" for p in prs) or "- 없음"),
            "\n## 작업 기록 (DEVLOG)\n" + ("\n\n".join(new_entries) or "- 새 항목 없음"),
-           "\n## 피드백 파이프라인\n" + (pipeline.strip() or "- 실행 기록 없음")]
+           "\n## 피드백 파이프라인\n" + (pipeline.strip() or "- 실행 기록 없음"),
+           "\n## 유저 지표 (AWS)\n" + game_metrics(since)]
     print("\n".join(out))
+
+
+def game_metrics(since: datetime) -> str:
+    """aws/analytics의 일일 지표 Lambda가 S3에 남긴 파일을 읽는다.
+    환경변수 ROLLSNOW_METRICS_BUCKET이 없거나 AWS 로그인이 안 돼 있으면 그 사실만 적는다."""
+    bucket = os.environ.get("ROLLSNOW_METRICS_BUCKET")
+    if not bucket:
+        return "- 아직 연결 안 됨 (AWS 배포 후 ROLLSNOW_METRICS_BUCKET 설정)"
+    key = f"metrics/daily/{since:%Y-%m-%d}.json"
+    p = subprocess.run(["aws", "s3", "cp", f"s3://{bucket}/{key}", "-"], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    if p.returncode != 0:
+        return f"- 지표를 읽지 못함: {p.stderr.strip().splitlines()[-1] if p.stderr.strip() else 'unknown'}"
+    doc = json.loads(p.stdout)
+    m = doc["metrics"]
+    lines = [f"- 날짜 {doc['date']}: DAU {m['dau']}, 판 수 {m['runs']}, 평균 플레이 {m['avg_run_seconds']}초, "
+             f"평균 점수 {m['avg_score']}",
+             f"- 골드 획득 {m['gold_earned']} / 소비 {m['gold_spent']}, 뽑기 {m['gacha_pulls']}회",
+             "- 사망이 많은 거리 구간: " + (", ".join(f"{d['bucket']}~ ({d['count']}회)" for d in m["death_distance_top"]) or "없음")]
+    lines += [f"- ⚠ {a}" for a in doc.get("alerts", [])]
+    return "\n".join(lines)
 
 
 if __name__ == "__main__":
