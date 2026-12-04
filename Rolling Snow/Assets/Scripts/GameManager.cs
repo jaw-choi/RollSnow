@@ -58,6 +58,11 @@ public class GameManager : MonoBehaviour
     float playSessionStartTime;
     bool isGameplayActive = false;
     bool gameOverEffectsPlayed = false;
+    const float AchievementCheckInterval = 0.25f;
+    const float ScoreLabelSearchRetryInterval = 1f;
+    float nextAchievementCheckTime;
+    float nextScoreLabelSearchTime;
+    int lastShownScore = int.MinValue;
     bool goldAwardedForRun = false;
     int runGoldStart = 0;
     int runGoldItemRaw = 0;
@@ -122,7 +127,11 @@ public class GameManager : MonoBehaviour
             if (scoreLabel == null || scoreLabel.Equals(null))
                 CacheScoreLabel();
             UpdateScoreLabel(score);
-            CheckAchievements();
+            if (Time.unscaledTime >= nextAchievementCheckTime)
+            {
+                nextAchievementCheckTime = Time.unscaledTime + AchievementCheckInterval;
+                CheckAchievements();
+            }
         }
     }
 
@@ -310,6 +319,7 @@ public class GameManager : MonoBehaviour
             gameplayCamera = null;
             cameraStartCaptured = false;
             scoreLabel = null;
+            nextScoreLabelSearchTime = 0f;
             gameSceneManager = null;
             isGameplayActive = false;
         }
@@ -479,6 +489,8 @@ public class GameManager : MonoBehaviour
             return;
         if (!IsInGameScene())
             return;
+        if (Time.unscaledTime < nextScoreLabelSearchTime)
+            return;
 
         TextMeshProUGUI found = null;
         var scoreObject = GameObject.Find(scoreTextObjectName);
@@ -502,7 +514,14 @@ public class GameManager : MonoBehaviour
         }
 
         if (found != null)
+        {
             scoreLabel = found;
+            lastShownScore = int.MinValue;
+        }
+        else
+        {
+            nextScoreLabelSearchTime = Time.unscaledTime + ScoreLabelSearchRetryInterval;
+        }
     }
 
     void UpdateScoreLabel(float score)
@@ -511,6 +530,10 @@ public class GameManager : MonoBehaviour
             return;
 
         int displayScore = GetDisplayScore();
+        if (displayScore == lastShownScore)
+            return;
+
+        lastShownScore = displayScore;
         scoreLabel.text = displayScore.ToString();
     }
 

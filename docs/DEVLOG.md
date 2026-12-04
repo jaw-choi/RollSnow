@@ -25,3 +25,11 @@
 - **어떻게:** asmdef 없이 Editor 폴더에 두어 Assembly-CSharp-Editor에서 게임 클래스를 바로 참조. 실제 PlayerPrefs 키를 쓰므로 SetUp에서 백업, TearDown에서 복원. 시간은 저장된 타임스탬프를 과거로 돌려 재현. unity test 배치 실행으로 14/14 통과
 - **배운 점:** EditMode에서 AddComponent는 Awake를 부르지 않아 싱글턴·DontDestroyOnLoad 부작용 없이 테스트할 수 있음. 게임 코드에 asmdef가 없으면 테스트 asmdef가 Assembly-CSharp를 참조할 수 없으므로 Editor 폴더 방식이 가장 간단함
 - **변경 파일:** `Rolling Snow/Assets/Tests.meta`, `Rolling Snow/Assets/Tests/`
+
+## 2026-12-04 09:31 — GameManager 매 프레임 작업 줄이기 (점수 갱신, 업적 검사, 라벨 검색)
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** 점수 텍스트는 표시 점수가 바뀔 때만 갱신, 업적 검사는 0.25초 간격, 점수 라벨을 못 찾으면 전체 검색 재시도를 1초 간격으로 제한
+- **왜:** 매 프레임 int.ToString() 문자열 할당(GC)과 업적마다 PlayerPrefs 조회(Android에서는 JNI 호출)가 일어남. 라벨이 없으면 FindObjectsOfType를 매 프레임 반복할 수 있었음
+- **어떻게:** lastShownScore 캐시, Time.unscaledTime 기반 타이머 2개. 라벨 검색 실패 시에만 다음 검색 시각을 미루고, 씬 전환 시 초기화. 아이템 획득 시의 업적 검사(RegisterScoreItemPickup 등)는 그대로 즉시 실행
+- **배운 점:** 업적 달성 판정이 최대 0.25초 늦어질 수 있지만 체감 차이는 없음. 플레이 중 Profiler로 GC Alloc 전후 비교를 다음에 기록할 것
+- **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`
