@@ -49,3 +49,11 @@
 - **어떻게:** README는 바뀐 섹션만 수정. 검사기는 파일 안의 class/struct/enum/interface 선언 이름까지 참조 검색. ship.py는 지정 경로와 DEVLOG만 add
 - **배운 점:** Unity는 MonoBehaviour만 파일명=클래스명을 요구하고 일반 클래스는 아니므로, 파일명만으로 사용 여부를 판단하면 안 됨
 - **변경 파일:** `README.md`, `automation/find_unused_assets.py`, `automation/ship.py`, `docs/ai-ops/01_PROJECT_ANALYSIS.md`, `docs/ai-ops/README.md`, `docs/ai-ops/unused_assets.txt`
+
+## 2026-12-04 09:38 — Firebase 최적화 계획 문서 추가
+- **브랜치:** `ai-ops/stage1`
+- **무엇을:** docs/ai-ops/05_FIREBASE_PLAN.md: 현재 사용 범위·용량·요청 흐름 분석과 0~4단계 계획(확인, SDK 정리, 요청 줄이기, 보안, 활용)
+- **왜:** 감독관 요청: Firebase 부분 최적화 계획 제시
+- **어떻게:** Firebase 폴더별 용량 측정, 백엔드 스크립트의 읽기/쓰기 호출 흐름 추적
+- **배운 점:** Firebase 용량의 대부분(약 350MB)이 에디터·데스크톱용 네이티브 라이브러리라 APK에는 안 들어감. 로그인 때 역대 최고점을 오늘 랭킹에 넣어 일일 랭킹이 사실상 역대 랭킹으로 동작함. 사용하지 않는 Storage 모듈이 설치돼 있음
+- **변경 파일:** `docs/ai-ops/README.md`, `docs/ai-ops/05_FIREBASE_PLAN.md`

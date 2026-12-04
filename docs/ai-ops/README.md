@@ -16,6 +16,7 @@
 | 8 | 필요한 포지션, 작업 순서 | [03_ROADMAP_AND_ROLES.md](03_ROADMAP_AND_ROLES.md) |
 | 9 | 매일 09:30 Gmail 자동 보고 | `automation/daily_report.py` + T3 Code 예약 작업, 02 문서 6절 |
 | 10 | StarDesk, T3 Code 활용법 | [04_TOOLS_STARDESK_T3.md](04_TOOLS_STARDESK_T3.md) |
+| 11 | Firebase 최적화 계획 | [05_FIREBASE_PLAN.md](05_FIREBASE_PLAN.md) |
 
 ## 감독관 결정 사항 (2026-12-04)
 
