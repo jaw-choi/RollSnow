@@ -161,3 +161,11 @@
 - **어떻게:** 받을 수 있는 상태가 아닐 때만 uid·날짜·만료시각과 함께 저장. 받기에 성공하면 저장본 삭제. 서버가 초기화 시각을 안 주면 10분만 저장. 남은 시간 표시는 저장된 만료 시각으로 다시 계산. 내 점수를 올리면 랭킹 캐시는 기존처럼 바로 무효화. 테스트 3개 추가, 27/27 통과
 - **배운 점:** 서버 상태 중 '다음 초기화까지 바뀌지 않는 값'은 클라이언트 캐시로 호출을 거의 없앨 수 있다. 반대로 받을 수 있는 상태는 캐시하면 중복 수령 위험이 있어 항상 서버에 묻는다
 - **변경 파일:** `Rolling Snow/Assets/Scripts/Backend/BackendRankReward.cs`, `Rolling Snow/Assets/Scripts/Backend/RankSubmitPolicy.cs`, `Rolling Snow/Assets/Tests/Editor/RankSubmitPolicyTests.cs`, `Rolling Snow/Assets/Tests/Editor/RankRewardCacheTests.cs`, `Rolling Snow/Assets/Tests/Editor/RankRewardCacheTests.cs.meta`
+
+## 2026-12-04 11:23 — 기기별 UI 맞춤: 화면 비율·노치·배경 (앵커 정리)
+- **브랜치:** `auto/20261204-112354`
+- **무엇을:** 모든 씬 UI가 폰·폴드·태블릿에서 잘리지 않고 노치를 피하도록 런타임 맞춤(ScreenFit), 배경 덮기(CoverScreen), 앵커 정리 도구와 기기 5종 캡처 도구 추가. 메인 메뉴·업적·인벤토리 씬 앵커 정리
+- **왜:** 감독관 요청: 스마트폰마다 조금씩 다른 화면에서 앵커링을 잘 활용해 모두 적절하게 보이게
+- **어떻게:** 9:16보다 넓으면 높이 맞춤, 길쭉하면 너비 맞춤으로 자동 전환. 위·아래에 붙은 UI는 Screen.safeArea만큼 이동. Figma 1080x1920 틀은 화면 전체로 늘리고 안쪽 요소를 위·가운데·아래 구역별로 다시 고정(기준 해상도 위치는 유지, 크기 배율 반영). 원래 화면 밖에 잘려 있던 스킨착용 버튼은 안으로. 기기 5종 캡처로 전후 비교, EditMode 27/27
+- **배운 점:** 캡처 도구에서 Overlay 캔버스는 렌더 텍스처에 안 그려져 ScreenSpaceCamera로 바꿔야 하고, 캔버스 크기가 정해진 뒤에 맞춤을 적용해야 한다. 화면 크기에 가까운 결과창을 배경으로 오인하지 않도록 배경 판정은 '그림 없는 틀 안의 맨 뒤 요소'로 좁혔다
+- **변경 파일:** `Rolling Snow/Assets/Scenes/01_MainMenu.unity`, `Rolling Snow/Assets/Scenes/02_Achievement.unity`, `Rolling Snow/Assets/Scenes/05_Inventory.unity`, `Rolling Snow/Assets/Editor/UIAnchorFixer.cs`, `Rolling Snow/Assets/Editor/UIAnchorFixer.cs.meta`, `Rolling Snow/Assets/Editor/UIScreenshotTool.cs`, `Rolling Snow/Assets/Editor/UIScreenshotTool.cs.meta`, `Rolling Snow/Assets/Scripts/UI/CoverScreen.cs`, `Rolling Snow/Assets/Scripts/UI/CoverScreen.cs.meta`, `Rolling Snow/Assets/Scripts/UI/ScreenFit.cs`, `Rolling Snow/Assets/Scripts/UI/ScreenFit.cs.meta`, `docs/ai-ops/07_UI_SCREEN_FIT.md`, `docs/ai-ops/img/`
