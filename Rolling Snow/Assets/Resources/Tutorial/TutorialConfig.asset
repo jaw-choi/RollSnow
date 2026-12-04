@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8843671caf04d6c81f3950af343b5c5, type: 3}
+  m_Name: TutorialConfig
+  m_EditorClassIdentifier: 
+  frames:
+  - {fileID: 21300000, guid: 3fe0c3bd912b48baacc0d2e876fe4c95, type: 3}
+  - {fileID: 21300000, guid: 5d51effcca8e4ccca5defe0798a01d34, type: 3}
+  frameSeconds: 0.55
+  font: {fileID: 11400000, guid: 7a6f6b21db58cd84f8558552b62e6616, type: 2}
+  message:
+    korean: "화면을 탭하면 방향이 바뀌어요!\n탭해서 시작하세요"
+    english: "Tap the screen to change direction!\nTap to start"

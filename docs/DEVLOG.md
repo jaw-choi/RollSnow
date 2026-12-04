@@ -177,3 +177,11 @@
 - **어떻게:** 06_GAMEPLAY_PLAN.md의 '정해 주셔야 할 것' 절을 '결정 사항'으로 교체
 - **배운 점:** 결정은 바로 문서로 남겨야 이후 작업자가 같은 질문을 반복하지 않는다
 - **변경 파일:** `docs/ai-ops/06_GAMEPLAY_PLAN.md`
+
+## 2026-12-04 12:38 — 첫 실행 튜토리얼, 배경 가장자리 채우기, 언어·진동·광고 피드백
+- **브랜치:** `game/tutorial-edge-lang`
+- **무엇을:** 첫 판에 시간을 멈추고 탭 안내 그림 두 장을 번갈아 보여 주는 튜토리얼, 넓은 화면에서 배경 끝을 비슷한 색으로 채우는 BackgroundEdgeFill, 랭킹·닉네임·광고 문구 지역화, iOS 진동, 광고가 준비 안 됐을 때 효과음, PlayMode 테스트
+- **왜:** 처음 하는 사람이 조작을 모르고, 폴드·태블릿에서 배경 끝이 보이고, 일부 문구가 한국어로만 나오고, iOS에서 진동이 없었음
+- **어떻게:** 런타임 부트스트랩으로 씬 수정 없이 적용. 튜토리얼은 PlayerPrefs로 한 번만. 배경 끝 색은 GPU로 줄여 읽어 그러데이션 스프라이트 생성. 문서 docs/ai-ops/08_TUTORIAL_EDGE_CHECKS.md
+- **배운 점:** Cloud Functions가 배포되지 않아 일일 순위 보상이 동작하지 않음. Overlay 캔버스는 카메라 캡처에 안 찍혀 테스트에서 잠깐 카메라 캔버스로 바꿔 찍음
+- **변경 파일:** `Rolling Snow/Assets/Scripts/UI/HeartRewardSample.cs`, `Rolling Snow/Assets/Scripts/UI/NicknamePanelUI.cs`, `Rolling Snow/Assets/Scripts/UI/RankingPanelUI.cs`, `Rolling Snow/Assets/Scripts/Utils/Haptics.cs`, `Rolling Snow/Assets/Resources/Tutorial.meta`, `Rolling Snow/Assets/Resources/Tutorial/`, `Rolling Snow/Assets/Scripts/BackgroundEdgeFill.cs`, `Rolling Snow/Assets/Scripts/BackgroundEdgeFill.cs.meta`, `Rolling Snow/Assets/Scripts/UI/FirstRunTutorial.cs`, `Rolling Snow/Assets/Scripts/UI/FirstRunTutorial.cs.meta`, `Rolling Snow/Assets/Scripts/UI/TutorialConfig.cs`, `Rolling Snow/Assets/Scripts/UI/TutorialConfig.cs.meta`, `Rolling Snow/Assets/Tests/PlayMode.meta`, `Rolling Snow/Assets/Tests/PlayMode/`, `docs/ai-ops/08_TUTORIAL_EDGE_CHECKS.md` 외 3개

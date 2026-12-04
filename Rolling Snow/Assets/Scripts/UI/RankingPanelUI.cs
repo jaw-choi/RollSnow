@@ -30,9 +30,13 @@ public class RankingPanelUI : MonoBehaviour
 
     [Header("Text")]
     [SerializeField] private string myRankFormat = "My Rank: {0}";
+    [SerializeField] private LocalizedString myRankFormatLocalized = new LocalizedString { korean = "내 순위: {0}", english = "My Rank: {0}" };
     [SerializeField] private string topRankFormat = "Top 1: {0} ({1})";
+    [SerializeField] private LocalizedString topRankFormatLocalized = new LocalizedString { korean = "1위: {0} ({1})", english = "Top 1: {0} ({1})" };
     [SerializeField] private string dailyRewardNotice = "Ranking reset in: {0}";
+    [SerializeField] private LocalizedString dailyRewardNoticeLocalized = new LocalizedString { korean = "랭킹 초기화까지: {0}", english = "Ranking reset in: {0}" };
     [SerializeField] private string yesterdayWinnerFormat = "Yesterday reward: {0}";
+    [SerializeField] private LocalizedString yesterdayWinnerFormatLocalized = new LocalizedString { korean = "어제 1위 보상: {0}", english = "Yesterday reward: {0}" };
 
     [Header("Daily Reward Claim")]
     [SerializeField] private bool enableDailyRankReward = true;
@@ -43,11 +47,17 @@ public class RankingPanelUI : MonoBehaviour
     [SerializeField] private Vector2 claimButtonSize = new Vector2(170f, 34f);
     [SerializeField] private Vector2 claimButtonOffset = new Vector2(0f, -28f);
     [SerializeField] private string claimAvailableText = "Claim reward";
+    [SerializeField] private LocalizedString claimAvailableTextLocalized = new LocalizedString { korean = "보상 받기", english = "Claim reward" };
     [SerializeField] private string claimClaimedText = "Claimed";
+    [SerializeField] private LocalizedString claimClaimedTextLocalized = new LocalizedString { korean = "받음", english = "Claimed" };
     [SerializeField] private string claimUnavailableText = "Not eligible";
+    [SerializeField] private LocalizedString claimUnavailableTextLocalized = new LocalizedString { korean = "대상 아님", english = "Not eligible" };
     [SerializeField] private string claimCheckingText = "Checking...";
+    [SerializeField] private LocalizedString claimCheckingTextLocalized = new LocalizedString { korean = "확인 중...", english = "Checking..." };
     [SerializeField] private string claimWorkingText = "Claiming...";
+    [SerializeField] private LocalizedString claimWorkingTextLocalized = new LocalizedString { korean = "받는 중...", english = "Claiming..." };
     [SerializeField] private string claimFailedText = "Claim failed";
+    [SerializeField] private LocalizedString claimFailedTextLocalized = new LocalizedString { korean = "받기 실패", english = "Claim failed" };
     [SerializeField] private string claimSuccessText = "Claimed +{0} gold";
 
     [Header("Countdown Timer")]
@@ -140,7 +150,7 @@ public class RankingPanelUI : MonoBehaviour
     {
         string yesterdayWinner = BackendRank.Instance.GetCachedYesterdayWinner();
         if (yesterdayWinnerLabel != null)
-            yesterdayWinnerLabel.text = string.Format(yesterdayWinnerFormat,
+            yesterdayWinnerLabel.text = string.Format(LocalizationUtility.Resolve(yesterdayWinnerFormatLocalized, yesterdayWinnerFormat),
                 string.IsNullOrEmpty(yesterdayWinner) ? "-" : yesterdayWinner);
 
         bool success = false;
@@ -173,12 +183,12 @@ public class RankingPanelUI : MonoBehaviour
         {
             var top = entries[0];
             if (topRankLabel != null)
-                topRankLabel.text = string.Format(topRankFormat, top.Nickname, top.Score);
+                topRankLabel.text = string.Format(LocalizationUtility.Resolve(topRankFormatLocalized, topRankFormat), top.Nickname, top.Score);
         }
         else
         {
             if (topRankLabel != null)
-                topRankLabel.text = string.Format(topRankFormat, "-", "0");
+                topRankLabel.text = string.Format(LocalizationUtility.Resolve(topRankFormatLocalized, topRankFormat), "-", "0");
         }
 
         if (myRankLabel != null)
@@ -197,7 +207,7 @@ public class RankingPanelUI : MonoBehaviour
     void ApplyEmptyLabels()
     {
         if (topRankLabel != null)
-            topRankLabel.text = string.Format(topRankFormat, "-", "0");
+            topRankLabel.text = string.Format(LocalizationUtility.Resolve(topRankFormatLocalized, topRankFormat), "-", "0");
         if (myRankLabel != null)
         {
             string myNickname = BackendManager.Instance != null ? BackendManager.Instance.Nickname : string.Empty;
@@ -240,13 +250,13 @@ public class RankingPanelUI : MonoBehaviour
     string FormatMyRankLabel(string rankText, string nickname)
     {
         string safeNickname = string.IsNullOrEmpty(nickname) ? "-" : nickname;
-        if (string.IsNullOrEmpty(myRankFormat))
+        if (string.IsNullOrEmpty(LocalizationUtility.Resolve(myRankFormatLocalized, myRankFormat)))
             return $"My Rank: {rankText} ({safeNickname})";
 
-        if (myRankFormat.Contains("{1}"))
-            return string.Format(myRankFormat, rankText, safeNickname);
+        if (LocalizationUtility.Resolve(myRankFormatLocalized, myRankFormat).Contains("{1}"))
+            return string.Format(LocalizationUtility.Resolve(myRankFormatLocalized, myRankFormat), rankText, safeNickname);
 
-        return string.Format(myRankFormat, rankText) + $" ({safeNickname})";
+        return string.Format(LocalizationUtility.Resolve(myRankFormatLocalized, myRankFormat), rankText) + $" ({safeNickname})";
     }
 
     string GetCurrentUserId()
@@ -393,7 +403,7 @@ public class RankingPanelUI : MonoBehaviour
         label.font = dailyRewardLabel.font;
         label.fontSize = Mathf.Max(12f, dailyRewardLabel.fontSize * 0.6f);
         label.color = dailyRewardLabel.color;
-        label.text = claimUnavailableText;
+        label.text = LocalizationUtility.Resolve(claimUnavailableTextLocalized, claimUnavailableText);
 
         claimRewardButton = button;
         claimRewardButtonLabel = label;
@@ -459,7 +469,7 @@ public class RankingPanelUI : MonoBehaviour
         }
 
         claimRewardButton.interactable = false;
-        SetClaimLabel(claimCheckingText);
+        SetClaimLabel(LocalizationUtility.Resolve(claimCheckingTextLocalized, claimCheckingText));
 
         var service = GetRewardService();
         bool success = false;
@@ -474,7 +484,7 @@ public class RankingPanelUI : MonoBehaviour
 
         if (!success)
         {
-            SetClaimLabel(claimFailedText);
+            SetClaimLabel(LocalizationUtility.Resolve(claimFailedTextLocalized, claimFailedText));
             claimRewardButton.gameObject.SetActive(false);
             HideAlarmDot();
             yield break;
@@ -486,12 +496,12 @@ public class RankingPanelUI : MonoBehaviour
         {
             BackendRank.Instance.SetCachedYesterdayWinner(status.WinnerNickname);
             if (yesterdayWinnerLabel != null)
-                yesterdayWinnerLabel.text = string.Format(yesterdayWinnerFormat, status.WinnerNickname);
+                yesterdayWinnerLabel.text = string.Format(LocalizationUtility.Resolve(yesterdayWinnerFormatLocalized, yesterdayWinnerFormat), status.WinnerNickname);
         }
 
         if (status.IsClaimed)
         {
-            SetClaimLabel(claimClaimedText);
+            SetClaimLabel(LocalizationUtility.Resolve(claimClaimedTextLocalized, claimClaimedText));
             claimRewardButton.interactable = false;
             claimRewardButton.gameObject.SetActive(false);
             HideAlarmDot();
@@ -500,14 +510,14 @@ public class RankingPanelUI : MonoBehaviour
 
         if (status.IsClaimable)
         {
-            SetClaimLabel(claimAvailableText);
+            SetClaimLabel(LocalizationUtility.Resolve(claimAvailableTextLocalized, claimAvailableText));
             claimRewardButton.interactable = true;
             claimRewardButton.gameObject.SetActive(true);
             ShowAlarmDot();
             yield break;
         }
 
-        SetClaimLabel(claimUnavailableText);
+        SetClaimLabel(LocalizationUtility.Resolve(claimUnavailableTextLocalized, claimUnavailableText));
         claimRewardButton.interactable = false;
         claimRewardButton.gameObject.SetActive(false);
         HideAlarmDot();
@@ -604,7 +614,7 @@ public class RankingPanelUI : MonoBehaviour
             if (localRemainingSeconds <= 0 && !hadValidRemaining)
             {
                 if (dailyRewardLabel != null)
-                    dailyRewardLabel.text = string.Format(dailyRewardNotice, "-");
+                    dailyRewardLabel.text = string.Format(LocalizationUtility.Resolve(dailyRewardNoticeLocalized, dailyRewardNotice), "-");
             }
             else
             {
@@ -654,7 +664,7 @@ public class RankingPanelUI : MonoBehaviour
         int seconds = remainingSeconds % 60;
 
         string timeStr = string.Format("{0:D2}:{1:D2}:{2:D2}", hours, minutes, seconds);
-        dailyRewardLabel.text = string.Format(dailyRewardNotice, timeStr);
+        dailyRewardLabel.text = string.Format(LocalizationUtility.Resolve(dailyRewardNoticeLocalized, dailyRewardNotice), timeStr);
     }
 
     void ShowRewardImage()
