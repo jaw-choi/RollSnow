@@ -121,3 +121,11 @@
 - **어떻게:** (true) 인자는 FindObjectsInactive.Include로, 배열 검색은 FindObjectsSortMode.None으로. 모두 싱글톤·이름 검색 용도라 순서에 의존하지 않음을 확인. EditMode 테스트 24/24 통과, 컴파일 경고 CS0618 0건
 - **배운 점:** FindObjectOfType은 내부적으로 인스턴스 ID 정렬을 해서 느리다. 하나만 필요하면 FindAnyObjectByType이 가장 싸다
 - **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`, `Rolling Snow/Assets/Scripts/ItemPickup.cs`, `Rolling Snow/Assets/Scripts/Managers/BackendManager.cs`, `Rolling Snow/Assets/Scripts/Managers/GoldSystem.cs`, `Rolling Snow/Assets/Scripts/Managers/HeartSystem.cs`, `Rolling Snow/Assets/Scripts/ScoreBasedCameraFollow.cs`, `Rolling Snow/Assets/Scripts/UI/AchievementClaimButton.cs`, `Rolling Snow/Assets/Scripts/UI/HeartRewardSample.cs`, `Rolling Snow/Assets/Scripts/UI/RankingPanelUI.cs`
+
+## 2026-12-04 10:42 — 한글 폰트 에셋 동적 모드 전환 (38MB → 8KB)
+- **브랜치:** `ai-ops/font-dynamic`
+- **무엇을:** 강원교육튼튼 SDF 폰트 에셋을 정적(4096 아틀라스, 한글 1.1만 자 미리 생성)에서 동적(2048 아틀라스, 다중 아틀라스, 빌드 시 데이터 비움)으로 변경
+- **왜:** 저장소·임포트가 무겁고 빌드에 16MB 이상 아틀라스가 들어감. 실제 화면에 쓰는 글자는 수백 자 수준
+- **어떻게:** 일회성 에디터 스크립트로 atlasPopulationMode=Dynamic, ClearFontAssetData 실행 후 스크립트 삭제. 원본 ttf(includeFontData=1, 916KB)가 빌드에 포함되는 것을 Android 내보내기 빌드 리포트로 확인(errors=0)
+- **배운 점:** 동적 폰트는 처음 나오는 글자를 실행 중에 그리므로 첫 표시 때 아주 짧은 지연이 있을 수 있다. 빌드 리포트를 보니 전체 1.2GB 중 텍스처가 97%(압축 안 된 12MB급 PNG 다수)라 다음 최적화 대상은 텍스처 압축
+- **변경 파일:** `Rolling Snow/Assets/Fonts/\352\260\225\354\233\220\352\265\220\354\234\241\355\212\274\355\212\274 SDF.asset`, `docs/ai-ops/unused_assets.txt`
