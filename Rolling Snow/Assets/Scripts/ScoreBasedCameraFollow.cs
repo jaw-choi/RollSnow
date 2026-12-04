@@ -15,7 +15,7 @@ public class ScoreBasedCameraFollow : MonoBehaviour
     {
         targetCamera = GetComponent<Camera>();
         if (player == null)
-            player = FindObjectOfType<Player>();
+            player = FindAnyObjectByType<Player>();
 
     }
 
@@ -30,7 +30,7 @@ public class ScoreBasedCameraFollow : MonoBehaviour
     public void SnapToPlayerImmediately()
     {
         if (player == null)
-            player = FindObjectOfType<Player>();
+            player = FindAnyObjectByType<Player>();
         if (player == null || targetCamera == null) return;
 
         targetCamera.transform.position = player.transform.position + followOffset;

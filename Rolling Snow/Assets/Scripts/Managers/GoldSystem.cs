@@ -23,7 +23,7 @@ public class GoldSystem : MonoBehaviour
         if (instance != null)
             return instance;
 
-        instance = FindObjectOfType<GoldSystem>();
+        instance = FindAnyObjectByType<GoldSystem>();
         if (instance == null)
         {
             var go = new GameObject("GoldSystem");

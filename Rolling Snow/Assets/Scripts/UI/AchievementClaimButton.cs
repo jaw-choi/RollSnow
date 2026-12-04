@@ -34,7 +34,7 @@ public class AchievementClaimButton : MonoBehaviour, IPointerClickHandler
             targetButton = GetComponent<Button>();
 
         if (popup == null)
-            popup = FindObjectOfType<AchievementClaimPopupUI>(true);
+            popup = FindAnyObjectByType<AchievementClaimPopupUI>(FindObjectsInactive.Include);
     }
 
     void OnEnable()

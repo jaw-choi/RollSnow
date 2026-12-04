@@ -494,7 +494,7 @@ public class BackendManager : MonoBehaviour
 
     bool TryOpenNicknamePanel()
     {
-        var panel = FindObjectOfType<NicknamePanelUI>(true);
+        var panel = FindAnyObjectByType<NicknamePanelUI>(FindObjectsInactive.Include);
         if (panel == null)
             return false;
 

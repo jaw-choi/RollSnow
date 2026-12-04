@@ -129,7 +129,7 @@ public class ItemPickup : MonoBehaviour
                 var gold = GoldSystem.GetOrCreate();
                 if (gold != null)
                 {
-                    var gm = GameManager.Instance ?? FindObjectOfType<GameManager>();
+                    var gm = GameManager.Instance ?? FindAnyObjectByType<GameManager>();
                     float multiplier = gm != null ? gm.GetGoldResultMultiplier() : 10f;
                     int amount = Mathf.RoundToInt(Mathf.Max(0, goldAmount) * multiplier);
                     gold.AddGold(Mathf.Max(0, amount));
