@@ -260,6 +260,8 @@ public class RandomRewardButton : MonoBehaviour
 
     void ApplyReward(RewardType reward)
     {
+        AnalyticsClient.Track("gacha_pull", "reward", reward.ToString(),
+            "skin", reward == RewardType.Skin ? pendingSkinId : string.Empty);
         switch (reward)
         {
             case RewardType.Skin:

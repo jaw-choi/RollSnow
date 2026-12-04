@@ -148,6 +148,7 @@ public class GameManager : MonoBehaviour
         float elapsedTime = GetSessionElapsedTime();
 
         Debug.Log("GAME OVER - Score: " + Mathf.FloorToInt(score));
+        TrackRunEnd("game_over", elapsedTime);
         ShowResultPanel(ResultPanelUI.ResultState.GameOver, elapsedTime);
     }
 
@@ -189,6 +190,7 @@ public class GameManager : MonoBehaviour
         float elapsedTime = GetSessionElapsedTime();
 
         Debug.Log("CLEAR - Score: " + Mathf.FloorToInt(score));
+        TrackRunEnd("clear", elapsedTime);
         ShowResultPanel(ResultPanelUI.ResultState.Clear, elapsedTime);
     }
 
@@ -592,6 +594,18 @@ public class GameManager : MonoBehaviour
         runScoreItemCount = 0;
         runBonusScore = 0;
         runResultsCaptured = false;
+        AnalyticsClient.Track("run_start", "gold", runGoldStart);
+    }
+
+    void TrackRunEnd(string result, float elapsedTime)
+    {
+        AnalyticsClient.Track("run_end",
+            "result", result,
+            "score", GetDisplayScore(),
+            "seconds", elapsedTime,
+            "distance", GetDistanceDescended(),
+            "score_items", runScoreItemCount,
+            "gold_items", runGoldItemCount);
     }
 
     void AwardGoldForRun()

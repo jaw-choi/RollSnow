@@ -81,3 +81,11 @@
 - **어떻게:** 전환기 규칙은 지금 앱의 쓰기 형태(필드 5개, 점수 증가만)를 허용하고 나머지를 거부. 함수는 기존 DailyRankReward와 codebase를 분리해 배포해도 기존 함수가 지워지지 않게 함. Unity Android 모듈에 들어 있는 OpenJDK로 Firestore 에뮬레이터를 돌려 규칙 테스트 9/9, 8/8 통과, 함수 검증 6/6 통과. 배포는 하지 않음
 - **배운 점:** 앱은 FirebaseFunctions.DefaultInstance(us-central1)로 호출하므로 함수 리전을 서울로 두면 호출이 실패함 — 처음에 서울로 썼다가 기본 리전으로 수정. 기존 보안 규칙을 모르므로 배포 전에 콘솔의 현재 규칙을 백업하고 비교해야 함
 - **변경 파일:** `firebase/`
+
+## 2026-12-04 10:04 — AWS 유저 데이터 수집·일일 지표 (Terraform, Lambda, Unity 클라이언트)
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** aws/analytics: API Gateway → Lambda(검증) → Firehose → S3 → Glue/Athena, EventBridge 매일 09:00 KST 일일 지표 Lambda. Unity AnalyticsClient(설정 에셋 없으면 꺼짐)와 이벤트 5종(session_start, run_start, run_end, currency_change, gacha_pull). 일일 보고 메일에 AWS 지표 섹션 추가
+- **왜:** 감독관 결정: 유저 행동 분석은 AWS로. 사망 지점·플레이 시간·재화 흐름을 보고 난이도와 밸런스를 조정하기 위함
+- **어떻게:** Terraform으로 전부 코드화(고정비 리소스 없음, Athena 쿼리당 1GB 상한, 원본 365일 보관). 기기 ID는 SHA-256 해시만 전송. terraform validate 통과, Lambda 단위 테스트 9/9, Unity 테스트 포함 24/24 통과. AWS 세션이 만료돼 배포는 하지 않음
+- **배운 점:** HTTP API에는 CloudFront 국가 헤더가 없어 국가 필드는 뺌. Firehose 파티션은 UTC 날짜라 KST 일 집계와 9시간 어긋남(README에 한계로 기록)
+- **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`, `Rolling Snow/Assets/Scripts/Managers/GoldSystem.cs`, `Rolling Snow/Assets/Scripts/UI/RandomRewardButton.cs`, `automation/daily_report.py`, `Rolling Snow/Assets/Scripts/Analytics.meta`, `Rolling Snow/Assets/Scripts/Analytics/`, `Rolling Snow/Assets/Tests/Editor/AnalyticsClientTests.cs`, `Rolling Snow/Assets/Tests/Editor/AnalyticsClientTests.cs.meta`, `aws/`
