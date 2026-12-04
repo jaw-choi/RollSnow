@@ -51,6 +51,40 @@ public class BackendLogin
         return id + "@" + GuestEmailDomain;
     }
 
+    // 신규 유저용 로그인. 비밀번호를 기기에 저장하지 않는다.
+    // 이미 로그인된 세션(익명이든 기존 게스트든, 예: iOS 재설치 후 키체인에 남은 세션)이 있으면 그대로 쓴다.
+    // onComplete(성공 여부, 새 계정 여부). 콘솔에서 익명 로그인이 꺼져 있으면 실패하고 호출자가 기존 방식으로 대체한다.
+    public IEnumerator AnonymousLogin(Action<bool, bool> onComplete)
+    {
+        if (onComplete == null)
+            yield break;
+
+        var auth = FirebaseAuth.DefaultInstance;
+        if (auth == null)
+        {
+            onComplete(false, false);
+            yield break;
+        }
+
+        if (auth.CurrentUser != null)
+        {
+            onComplete(true, false);
+            yield break;
+        }
+
+        var task = auth.SignInAnonymouslyAsync();
+        yield return new WaitUntil(() => task.IsCompleted);
+
+        if (task.Exception != null)
+        {
+            Debug.LogWarning("Anonymous login failed: " + task.Exception.GetBaseException().Message);
+            onComplete(false, false);
+            yield break;
+        }
+
+        onComplete(true, true);
+    }
+
     public IEnumerator CustomSignUp(string id, string pw, Action<bool, string> onComplete)
     {
         if (onComplete == null)
@@ -243,6 +277,7 @@ public class BackendLogin
         }
 
         var snapshot = task.Result;
+        BackendGameData.Instance.CacheSnapshot(user.UserId, snapshot);
         if (snapshot != null && snapshot.Exists && snapshot.ContainsField("nickname"))
         {
             string nickname = snapshot.GetValue<string>("nickname");

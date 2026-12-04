@@ -62,7 +62,35 @@ public class BackendGameData
 
     private string userDocId = string.Empty;
 
+    // 세션 안에서 사용자 문서를 이미 확인했으면 다시 읽지 않는다(예전: 로그인 1회에 같은 문서를 3번 읽음).
+    private string ensuredUid = string.Empty;
+    private string cachedSnapshotUid = string.Empty;
+    private DocumentSnapshot cachedSnapshot;
+
     public string RowInDate => userDocId;
+
+    // 다른 곳(닉네임 조회 등)에서 이미 읽은 사용자 문서를 넘겨받아 EnsureUserDocument의 재조회를 없앤다.
+    public void CacheSnapshot(string uid, DocumentSnapshot snapshot)
+    {
+        cachedSnapshotUid = uid ?? string.Empty;
+        cachedSnapshot = snapshot;
+    }
+
+    public void AddScoreUpdate(WriteBatch batch, FirebaseFirestore firestore, string uid, int score)
+    {
+        var updates = new Dictionary<string, object>
+        {
+            { "score", score },
+            { "updatedAt", FieldValue.ServerTimestamp }
+        };
+        batch.Set(firestore.Collection(TableName).Document(uid), updates, SetOptions.MergeAll);
+    }
+
+    public void SetLocalScore(int score)
+    {
+        if (userData != null)
+            userData.score = score;
+    }
 
     static bool IsOfflineError(System.Exception ex)
     {
@@ -84,12 +112,21 @@ public class BackendGameData
         }
 
         userDocId = user.UserId;
+        if (ensuredUid == userDocId)
+            yield break;
+
         var firestore = FirebaseFirestore.DefaultInstance;
         var docRef = firestore.Collection(TableName).Document(userDocId);
 
         Firebase.Firestore.DocumentSnapshot snapshot = null;
         System.Exception lookupException = null;
-        for (int attempt = 0; attempt <= LookupRetryCount; attempt++)
+        if (cachedSnapshot != null && cachedSnapshotUid == userDocId)
+        {
+            snapshot = cachedSnapshot;
+            cachedSnapshot = null;
+        }
+
+        for (int attempt = 0; snapshot == null && attempt <= LookupRetryCount; attempt++)
         {
             var getTask = docRef.GetSnapshotAsync();
             yield return new WaitUntil(() => getTask.IsCompleted);
@@ -125,6 +162,7 @@ public class BackendGameData
         if (snapshot != null && snapshot.Exists)
         {
             LoadUserData(snapshot);
+            ensuredUid = userDocId;
             yield break;
         }
 
@@ -149,6 +187,7 @@ public class BackendGameData
             yield break;
         }
 
+        ensuredUid = userDocId;
         Debug.Log("User data insert success.");
     }
 
@@ -161,29 +200,6 @@ public class BackendGameData
         }
 
         var updates = SerializeUserData();
-        yield return UpdateUserDocument(updates);
-    }
-
-    public IEnumerator GameDataUpdate(int? score = null, string nickname = null)
-    {
-        var updates = new Dictionary<string, object>();
-
-        if (score.HasValue)
-        {
-            updates["score"] = score.Value;
-            if (userData != null)
-                userData.score = score.Value;
-        }
-
-        if (!string.IsNullOrEmpty(nickname))
-        {
-            updates["nickname"] = nickname;
-            updates["nicknameLower"] = nickname.ToLowerInvariant();
-        }
-
-        if (updates.Count == 0)
-            yield break;
-
         yield return UpdateUserDocument(updates);
     }
 

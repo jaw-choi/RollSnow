@@ -12,6 +12,10 @@ public class BackendManager : MonoBehaviour
 {
     const string LogTag = "[BackendManager]";
 
+    // 릴리스 빌드에서는 호출과 문자열 생성 자체가 빠진다. 경고·에러는 그대로 Debug.LogWarning/LogError 사용.
+    [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    static void Log(string message) => Debug.Log(message);
+
     public static BackendManager Instance { get; private set; }
 
     [Header("Auto Login")]
@@ -64,7 +68,7 @@ public class BackendManager : MonoBehaviour
 
     void Awake()
     {
-        Debug.Log($"{LogTag} Awake. object={name}, enabled={enabled}, activeInHierarchy={gameObject.activeInHierarchy}");
+        Log($"{LogTag} Awake. object={name}, enabled={enabled}, activeInHierarchy={gameObject.activeInHierarchy}");
         if (!enabled)
         {
             Debug.LogWarning($"{LogTag} Component is disabled. OnEnable/Start will not run unless enabled.");
@@ -89,27 +93,27 @@ public class BackendManager : MonoBehaviour
         if (persistBetweenScenes)
             DontDestroyOnLoad(gameObject);
 
-        Debug.Log($"{LogTag} Awake complete. persistBetweenScenes={persistBetweenScenes}");
-        Debug.Log($"{LogTag} Pref snapshot @Awake -> {PrefState(idPrefKey)} | {PrefState(pwPrefKey)} | {PrefState(nicknamePrefKey)}");
+        Log($"{LogTag} Awake complete. persistBetweenScenes={persistBetweenScenes}");
+        Log($"{LogTag} Pref snapshot @Awake -> {PrefState(idPrefKey)} | {PrefState(pwPrefKey)} | {PrefState(nicknamePrefKey)}");
     }
 
     void OnEnable()
     {
-        Debug.Log($"{LogTag} OnEnable.");
+        Log($"{LogTag} OnEnable.");
         SceneManager.sceneLoaded += HandleSceneLoaded;
         TryHookGameManager();
     }
 
     void OnDisable()
     {
-        Debug.Log($"{LogTag} OnDisable.");
+        Log($"{LogTag} OnDisable.");
         SceneManager.sceneLoaded -= HandleSceneLoaded;
         UnhookGameManager();
     }
 
     IEnumerator Start()
     {
-        Debug.Log($"{LogTag} Start. autoLoginOnStart={autoLoginOnStart}");
+        Log($"{LogTag} Start. autoLoginOnStart={autoLoginOnStart}");
         if (!autoLoginOnStart)
         {
             Debug.LogWarning($"{LogTag} Auto login skipped because autoLoginOnStart=false.");
@@ -151,7 +155,7 @@ public class BackendManager : MonoBehaviour
 
     public IEnumerator InitializeAndLogin()
     {
-        Debug.Log($"{LogTag} InitializeAndLogin begin.");
+        Log($"{LogTag} InitializeAndLogin begin.");
         var dependencyTask = FirebaseApp.CheckAndFixDependenciesAsync();
         yield return new WaitUntil(() => dependencyTask.IsCompleted);
 
@@ -159,7 +163,7 @@ public class BackendManager : MonoBehaviour
         {
             Debug.LogError("Firebase dependencies not available: " + dependencyTask.Result);
             IsInitialized = false;
-            Debug.Log($"{LogTag} InitializeAndLogin end. IsInitialized={IsInitialized}, IsLoggedIn={IsLoggedIn}");
+            Log($"{LogTag} InitializeAndLogin end. IsInitialized={IsInitialized}, IsLoggedIn={IsLoggedIn}");
             yield break;
         }
 
@@ -176,12 +180,12 @@ public class BackendManager : MonoBehaviour
             Functions = null;
             IsInitialized = false;
             Debug.LogError("Firebase initialization failed. Ensure google-services json files exist in Assets/StreamingAssets. " + ex.Message);
-            Debug.Log($"{LogTag} InitializeAndLogin end. IsInitialized={IsInitialized}, IsLoggedIn={IsLoggedIn}");
+            Log($"{LogTag} InitializeAndLogin end. IsInitialized={IsInitialized}, IsLoggedIn={IsLoggedIn}");
             yield break;
         }
 
         IsInitialized = true;
-        Debug.Log($"{LogTag} Firebase initialized. IsInitialized={IsInitialized}");
+        Log($"{LogTag} Firebase initialized. IsInitialized={IsInitialized}");
         if (Firestore != null)
         {
             var enableNetworkTask = Firestore.EnableNetworkAsync();
@@ -189,23 +193,67 @@ public class BackendManager : MonoBehaviour
             if (enableNetworkTask.Exception != null)
                 Debug.LogWarning($"{LogTag} Firestore network enable failed: {enableNetworkTask.Exception.GetBaseException().Message}");
             else
-                Debug.Log($"{LogTag} Firestore network enabled.");
+                Log($"{LogTag} Firestore network enabled.");
         }
 
         yield return AutoLogin();
-        Debug.Log($"{LogTag} InitializeAndLogin end. IsInitialized={IsInitialized}, IsLoggedIn={IsLoggedIn}, UserId={Mask(UserId)}, HasNickname={HasNickname}");
+        Log($"{LogTag} InitializeAndLogin end. IsInitialized={IsInitialized}, IsLoggedIn={IsLoggedIn}, UserId={Mask(UserId)}, HasNickname={HasNickname}");
+    }
+
+    bool HasStoredCredentials()
+    {
+        return !string.IsNullOrEmpty(PlayerPrefs.GetString(idPrefKey, string.Empty))
+               && !string.IsNullOrEmpty(PlayerPrefs.GetString(pwPrefKey, string.Empty));
     }
 
     IEnumerator AutoLogin()
     {
+        bool loggedIn = false;
+        string loginError = string.Empty;
+
+        // 기존 게스트(이메일/비밀번호 저장됨)는 계정이 바뀌지 않도록 기존 방식 그대로 로그인한다.
+        // 신규 유저만 익명 로그인을 시도하고, 콘솔에서 꺼져 있어 실패하면 기존 방식으로 대체한다.
+        if (!HasStoredCredentials())
+        {
+            bool createdAnonymous = false;
+            yield return BackendLogin.Instance.AnonymousLogin((success, created) =>
+            {
+                loggedIn = success;
+                createdAnonymous = created;
+            });
+
+            if (loggedIn && createdAnonymous)
+                pendingRequireNickname = true;
+            Log($"{LogTag} AnonymousLogin result. success={loggedIn}, created={createdAnonymous}");
+        }
+
+        if (!loggedIn)
+            yield return GuestCredentialLogin((success, message) =>
+            {
+                loggedIn = success;
+                loginError = message;
+            });
+
+        if (!loggedIn)
+        {
+            IsLoggedIn = false;
+            Debug.LogError("Auto login failed: " + loginError);
+            yield break;
+        }
+
+        yield return CompleteLogin();
+    }
+
+    IEnumerator GuestCredentialLogin(Action<bool, string> onComplete)
+    {
         bool createdNew = EnsureCredentials(out string id, out string pw);
-        Debug.Log($"{LogTag} AutoLogin begin. createdNewCredentials={createdNew}, id={Mask(id)}");
+        Log($"{LogTag} AutoLogin begin. createdNewCredentials={createdNew}, id={Mask(id)}");
         if (createdNew)
         {
             bool signedUp = false;
             for (int i = 0; i < Mathf.Max(1, signupRetryCount); i++)
             {
-                Debug.Log($"{LogTag} CustomSignUp attempt {i + 1}/{Mathf.Max(1, signupRetryCount)} for id={Mask(id)}");
+                Log($"{LogTag} CustomSignUp attempt {i + 1}/{Mathf.Max(1, signupRetryCount)} for id={Mask(id)}");
                 bool ok = false;
                 string error = string.Empty;
                 yield return BackendLogin.Instance.CustomSignUp(id, pw, (success, message) =>
@@ -217,7 +265,7 @@ public class BackendManager : MonoBehaviour
                 if (ok)
                 {
                     signedUp = true;
-                    Debug.Log($"{LogTag} CustomSignUp success.");
+                    Log($"{LogTag} CustomSignUp success.");
                     break;
                 }
 
@@ -226,7 +274,7 @@ public class BackendManager : MonoBehaviour
                 id = GenerateId();
                 pw = GeneratePassword();
                 SaveCredentials(id, pw);
-                Debug.Log($"{LogTag} Regenerated credentials after sign-up failure. newId={Mask(id)}");
+                Log($"{LogTag} Regenerated credentials after sign-up failure. newId={Mask(id)}");
 
                 if (signupRetryDelay > 0f)
                     yield return new WaitForSeconds(signupRetryDelay);
@@ -236,26 +284,15 @@ public class BackendManager : MonoBehaviour
                 Debug.LogWarning("Custom sign up did not succeed after retries.");
         }
 
-        Debug.Log($"{LogTag} CustomLogin attempt for id={Mask(id)}");
-        bool loggedIn = false;
-        string loginError = string.Empty;
-        yield return BackendLogin.Instance.CustomLogin(id, pw, (success, message) =>
-        {
-            loggedIn = success;
-            loginError = message;
-        });
+        Log($"{LogTag} CustomLogin attempt for id={Mask(id)}");
+        yield return BackendLogin.Instance.CustomLogin(id, pw, onComplete);
+    }
 
-        if (!loggedIn)
-        {
-            IsLoggedIn = false;
-            Debug.LogError("Auto login failed: " + loginError);
-            Debug.Log($"{LogTag} AutoLogin end. IsLoggedIn={IsLoggedIn}, reason={loginError}");
-            yield break;
-        }
-
+    IEnumerator CompleteLogin()
+    {
         IsLoggedIn = true;
         UserId = BackendLogin.Instance.CurrentUserId;
-        Debug.Log($"{LogTag} CustomLogin success. userId={Mask(UserId)}");
+        Log($"{LogTag} CustomLogin success. userId={Mask(UserId)}");
 
         string backendNickname = string.Empty;
         bool hasBackendNickname = false;
@@ -264,12 +301,12 @@ public class BackendManager : MonoBehaviour
             hasBackendNickname = success;
             backendNickname = nickname;
         });
-        Debug.Log($"{LogTag} TryGetNickname result. success={hasBackendNickname}, nickname='{backendNickname}'");
+        Log($"{LogTag} TryGetNickname result. success={hasBackendNickname}, nickname='{backendNickname}'");
 
         if (!hasBackendNickname)
         {
             backendNickname = PlayerPrefs.GetString(nicknamePrefKey, string.Empty);
-            Debug.Log($"{LogTag} Fallback nickname from PlayerPrefs. nickname='{backendNickname}'");
+            Log($"{LogTag} Fallback nickname from PlayerPrefs. nickname='{backendNickname}'");
         }
 
         if (!string.IsNullOrEmpty(backendNickname))
@@ -283,33 +320,33 @@ public class BackendManager : MonoBehaviour
             Nickname = string.Empty;
         }
 
-        Debug.Log($"{LogTag} Login state set. IsLoggedIn={IsLoggedIn}, HasNickname={HasNickname}");
-        Debug.Log($"{LogTag} EnsureUserDocument begin.");
+        Log($"{LogTag} Login state set. IsLoggedIn={IsLoggedIn}, HasNickname={HasNickname}");
+        Log($"{LogTag} EnsureUserDocument begin.");
         yield return BackendGameData.Instance.EnsureUserDocument();
-        Debug.Log($"{LogTag} EnsureUserDocument end.");
+        Log($"{LogTag} EnsureUserDocument end.");
 
         if (HasNickname)
         {
-            Debug.Log($"{LogTag} Sync rank entry on login.");
+            Log($"{LogTag} Sync rank entry on login.");
             StartCoroutine(BackendRank.Instance.RankInsert(GetLocalHighScore()));
         }
 
         RequireNicknameIfMissing();
         LoginCompleted?.Invoke();
-        Debug.Log($"{LogTag} LoginCompleted invoked.");
+        Log($"{LogTag} LoginCompleted invoked.");
     }
 
     bool EnsureCredentials(out string id, out string pw)
     {
-        Debug.Log($"{LogTag} EnsureCredentials begin.");
-        Debug.Log($"{LogTag} Pref snapshot @EnsureCredentials -> {PrefState(idPrefKey)} | {PrefState(pwPrefKey)}");
+        Log($"{LogTag} EnsureCredentials begin.");
+        Log($"{LogTag} Pref snapshot @EnsureCredentials -> {PrefState(idPrefKey)} | {PrefState(pwPrefKey)}");
 
         id = PlayerPrefs.GetString(idPrefKey, string.Empty);
         pw = PlayerPrefs.GetString(pwPrefKey, string.Empty);
 
         if (!string.IsNullOrEmpty(id) && !string.IsNullOrEmpty(pw))
         {
-            Debug.Log($"{LogTag} Existing credentials found. id={Mask(id)}");
+            Log($"{LogTag} Existing credentials found. id={Mask(id)}");
             return false;
         }
 
@@ -320,20 +357,20 @@ public class BackendManager : MonoBehaviour
 
         id = GenerateId();
         pw = GeneratePassword();
-        Debug.Log($"{LogTag} Generated credentials in-memory. id={Mask(id)}, pw={Mask(pw)}");
+        Log($"{LogTag} Generated credentials in-memory. id={Mask(id)}, pw={Mask(pw)}");
         SaveCredentials(id, pw);
         pendingRequireNickname = true;
-        Debug.Log($"{LogTag} New credentials generated. id={Mask(id)}");
+        Log($"{LogTag} New credentials generated. id={Mask(id)}");
         return true;
     }
 
     void SaveCredentials(string id, string pw)
     {
-        Debug.Log($"{LogTag} SaveCredentials begin. id={Mask(id)}, pw={Mask(pw)}");
+        Log($"{LogTag} SaveCredentials begin. id={Mask(id)}, pw={Mask(pw)}");
         PlayerPrefs.SetString(idPrefKey, id);
         PlayerPrefs.SetString(pwPrefKey, pw);
         PlayerPrefs.Save();
-        Debug.Log($"{LogTag} SaveCredentials end. {PrefState(idPrefKey)} | {PrefState(pwPrefKey)}");
+        Log($"{LogTag} SaveCredentials end. {PrefState(idPrefKey)} | {PrefState(pwPrefKey)}");
     }
 
     string GenerateId()
@@ -362,7 +399,7 @@ public class BackendManager : MonoBehaviour
 
     IEnumerator RequestNicknameUpdateRoutine(string nickname, Action<bool, string> onComplete)
     {
-        Debug.Log($"{LogTag} RequestNicknameUpdate begin. nickname='{nickname}'");
+        Log($"{LogTag} RequestNicknameUpdate begin. nickname='{nickname}'");
         if (!IsLoggedIn)
         {
             Debug.LogWarning($"{LogTag} RequestNicknameUpdate rejected: NotLoggedIn");
@@ -413,7 +450,7 @@ public class BackendManager : MonoBehaviour
 
         RankingPanelUI.NotifyLocalNicknameUpdated(UserId, nickname);
         NicknameChanged?.Invoke(nickname);
-        Debug.Log($"{LogTag} RequestNicknameUpdate success.");
+        Log($"{LogTag} RequestNicknameUpdate success.");
         onComplete?.Invoke(true, string.Empty);
 
         // Close nickname UI immediately after core nickname update, then sync secondary data in background.
@@ -422,12 +459,12 @@ public class BackendManager : MonoBehaviour
 
     IEnumerator SyncNicknameSideEffectsRoutine(string nickname)
     {
-        Debug.Log($"{LogTag} Nickname side-effect sync begin.");
-        yield return BackendGameData.Instance.GameDataUpdate(null, nickname);
-        yield return BackendRank.Instance.RankInsert(GetLocalHighScore());
+        Log($"{LogTag} Nickname side-effect sync begin.");
+        // 사용자 문서의 닉네임은 UpdateNickname에서 이미 기록됨. 랭킹 항목만 새 닉네임으로 다시 쓴다.
+        yield return BackendRank.Instance.RankInsert(GetLocalHighScore(), force: true);
         RankingPanelUI.NotifyLocalNicknameUpdated(UserId, nickname);
         NicknameChanged?.Invoke(nickname);
-        Debug.Log($"{LogTag} Nickname side-effect sync end.");
+        Log($"{LogTag} Nickname side-effect sync end.");
     }
 
     int GetLocalHighScore()
@@ -442,13 +479,13 @@ public class BackendManager : MonoBehaviour
     {
         if (HasNickname)
         {
-            Debug.Log($"{LogTag} Nickname already present. No setup popup needed.");
+            Log($"{LogTag} Nickname already present. No setup popup needed.");
             pendingRequireNickname = false;
             return;
         }
 
         bool opened = TryOpenNicknamePanel();
-        Debug.Log($"{LogTag} Nickname missing. Open setup panel result={opened}");
+        Log($"{LogTag} Nickname missing. Open setup panel result={opened}");
         if (!opened)
             pendingRequireNickname = true;
         else
