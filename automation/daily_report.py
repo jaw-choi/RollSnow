@@ -66,7 +66,9 @@ def game_metrics(since: datetime) -> str:
     if not bucket:
         return "- 아직 연결 안 됨 (AWS 배포 후 ROLLSNOW_METRICS_BUCKET 설정)"
     key = f"metrics/daily/{since:%Y-%m-%d}.json"
-    p = subprocess.run(["aws", "s3", "cp", f"s3://{bucket}/{key}", "-"], capture_output=True, text=True,
+    profile = os.environ.get("ROLLSNOW_AWS_PROFILE")
+    p = subprocess.run(["aws", "s3", "cp", f"s3://{bucket}/{key}", "-"] + (["--profile", profile] if profile else []),
+                       capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
     if p.returncode != 0:
         return f"- 지표를 읽지 못함: {p.stderr.strip().splitlines()[-1] if p.stderr.strip() else 'unknown'}"

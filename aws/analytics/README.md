@@ -1,20 +1,19 @@
 # AWS 유저 데이터 수집·분석
 
-**아직 배포하지 않았습니다.** AWS 계정 정보를 받으면 아래 순서로 배포합니다. 코드는 `terraform validate`와 Lambda 단위 테스트(9개)까지 확인했습니다.
+**2026-12-04 배포 완료** (계정 520168725212, `ap-southeast-2`, 프로필 `rollsnow`). 실제 요청 1건으로 수집 → S3 → Athena → 일일 지표까지 확인한 뒤 테스트 데이터는 지웠습니다.
+
+운영 원칙은 **비용 최소화**입니다. 상시 과금 리소스가 없고, 장애가 나면 1주일 안에 `terraform apply`로 다시 만들면 됩니다(원본 이벤트는 S3에 남음).
 
 ## 구조
 
 ```
-Unity AnalyticsClient ──POST /events──▶ API Gateway(HTTP, 초당 50·순간 100 제한)
+Unity AnalyticsClient ──POST /events──▶ API Gateway(HTTP, 초당 5·순간 10 제한)
                                           │
                                           ▼
-                                   Lambda ingest (키 확인, 허용 이벤트·필드만 통과)
+                                   Lambda ingest (키 확인, 허용 이벤트·필드만 통과, 128MB)
                                           │
                                           ▼
-                                   Firehose (5MB 또는 5분마다 gzip)
-                                          │
-                                          ▼
-                              S3 events/dt=YYYY-MM-DD/  (90일 후 IA, 365일 후 삭제)
+                              S3 events/dt=YYYY-MM-DD/*.json.gz  (요청마다 파일 1개, 365일 후 삭제)
                                           │
                      Glue 테이블(파티션 자동 인식) ── Athena (쿼리당 1GB 스캔 상한)
                                           ▲
@@ -43,8 +42,10 @@ DAU, 세션 수, 판 수, 평균 플레이 시간, 평균 점수, 거리 중앙�
 ## 배포 순서
 
 ```bash
-aws login                              # 또는 aws configure / SSO
+aws login --region ap-southeast-2 --profile rollsnow   # 이 계정은 ap-southeast-2만 허용
 cd aws/analytics
+# Terraform AWS provider는 'aws login' 세션을 직접 못 읽으므로 임시 키를 환경변수로 넘긴다
+eval "$(aws configure export-credentials --profile rollsnow --format env)"
 terraform init
 terraform plan                         # 생성될 리소스 확인
 terraform apply
@@ -53,16 +54,24 @@ terraform output -raw client_api_key   # Unity에 넣을 키
 terraform output bucket                # 일일 보고에 넣을 버킷
 ```
 
-1. Unity에서 `Assets/Resources/AnalyticsConfig.asset`을 만들고(Create → RollingSnow → Analytics Config) `endpoint`, `apiKey`를 넣습니다. **이 에셋이 없거나 endpoint가 비어 있으면 앱은 아무것도 보내지 않습니다**(지금 상태).
-2. 일일 보고 예약 작업이 도는 PC에 `ROLLSNOW_METRICS_BUCKET=<bucket>` 환경변수를 설정하고 AWS 로그인을 유지합니다.
+1. Unity에서 `Assets/Resources/AnalyticsConfig.asset`을 만들고(Create → RollingSnow → Analytics Config) `endpoint`, `apiKey`를 넣습니다. **이 에셋이 없거나 endpoint가 비어 있으면 앱은 아무것도 보내지 않습니다.** 저장소가 공개라 이 에셋은 `.gitignore`에 넣었고, 빌드하는 PC에만 둡니다(현재 이 PC에 있음).
+2. 일일 보고 예약 작업이 도는 PC에 `ROLLSNOW_METRICS_BUCKET=<bucket>`, `ROLLSNOW_AWS_PROFILE=rollsnow` 환경변수를 설정합니다(이 PC에 설정 완료). `aws login` 세션이 만료되면 보고서에 '지표를 읽지 못함'이 나오므로 다시 로그인합니다.
 3. 개인정보 처리방침에 "기기 식별자 해시, 플레이 기록, 재화 변동"을 수집 항목으로 추가합니다.
 
-## 비용 감각 (서울 리전, DAU 1만 명 이하)
+## 비용 (ap-southeast-2, DAU 1만 명 이하)
 
-API Gateway·Lambda·Firehose·S3·Athena 모두 사용량 과금이라 월 수 달러~수십 달러 수준입니다. 고정비가 드는 리소스는 없습니다. Athena는 쿼리당 1GB 스캔 상한을 걸어 두었습니다.
+| 항목 | 줄인 방법 | 예상 |
+|---|---|---|
+| API Gateway·Lambda | 앱이 세션당 한 번만 전송(백그라운드 전환 시), Lambda 128MB | 월 1달러 미만 |
+| S3 | Firehose 없이 Lambda가 바로 저장. IA 전환 없음(작은 파일은 IA가 더 비쌈) | 월 1달러 미만 |
+| Athena | 하루 1회 집계, 쿼리당 1GB 상한 | 월 몇 센트 |
+| CloudWatch 로그 | 보관 7일 | 거의 0 |
+| 남용 대비 | API 초당 5·순간 10 제한 → 키가 새도 하루 최대 약 43만 요청 | 최악 하루 2~3달러 |
+
+AWS Budgets로 월 5달러 경고를 걸어 두는 것을 권장합니다(무료, 알림 이메일은 직접 지정).
 
 ## 알려진 한계
 
-- Firehose 파티션(`dt`)은 UTC 날짜라, "어제(KST)" 집계가 9시간 어긋납니다. 정확히 맞추려면 쿼리에서 `ts`로 KST 하루를 다시 거르면 됩니다.
+- 수집 파티션(`dt`)은 UTC 날짜라, "어제(KST)" 집계가 9시간 어긋납니다. 정확히 맞추려면 쿼리에서 `ts`로 KST 하루를 다시 거르면 됩니다.
 - API 키는 앱 안에 들어가므로 비밀이 아닙니다. 막는 것은 무작위 요청 정도이고, 조작된 이벤트는 서버 검증과 이상치 분석으로 걸러야 합니다.
-- 앱에서 보내지 못한 이벤트는 메모리에만 있어서, 앱이 강제 종료되면 그 사이 이벤트는 사라집니다.
+- 앱에서 보내지 못한 이벤트는 기기 파일(`analytics_queue.txt`)에 저장해 다음 실행 때 보냅니다. 전송 직후 앱이 꺼지면 드물게 중복될 수 있습니다.

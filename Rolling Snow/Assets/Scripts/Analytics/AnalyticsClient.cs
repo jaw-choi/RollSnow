@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using UnityEngine;
@@ -9,13 +10,14 @@ using UnityEngine.Networking;
 
 // AWS 유저 데이터 수집 클라이언트 (aws/analytics 참고).
 // Resources/AnalyticsConfig 에셋에 endpoint가 비어 있으면 아무것도 보내지 않는다(기본값: 꺼짐).
-// 이벤트는 모아서 30초마다, 20개가 쌓이면, 앱이 백그라운드로 갈 때 전송한다.
+// 비용 최소화: 이벤트는 기기에 모아 두었다가 앱이 백그라운드로 갈 때나 100개가 쌓였을 때만 보낸다(대개 세션당 요청 1번).
+// 보내지 못한 이벤트는 파일로 저장해 다음 실행 때 보낸다.
 public class AnalyticsClient : MonoBehaviour
 {
     public static AnalyticsClient Instance { get; private set; }
 
-    const int FlushCount = 20;
-    const float FlushIntervalSeconds = 30f;
+    const int FlushCount = 100;
+    const float FlushIntervalSeconds = 600f; // 앱을 오래 켜 둘 때를 위한 안전장치
     const int MaxQueue = 500;
     const int MaxBatch = 100;
     const int MaxRetries = 3;
@@ -45,6 +47,7 @@ public class AnalyticsClient : MonoBehaviour
         client.sessionId = Guid.NewGuid().ToString("N");
         client.userHash = Hash(SystemInfo.deviceUniqueIdentifier);
         client.nextFlushTime = Time.realtimeSinceStartup + FlushIntervalSeconds;
+        client.LoadSavedQueue();
         Track("session_start", "lang", Application.systemLanguage.ToString());
     }
 
@@ -91,8 +94,39 @@ public class AnalyticsClient : MonoBehaviour
 
     void OnApplicationPause(bool paused)
     {
-        if (paused)
-            Flush();
+        if (!paused)
+            return;
+        SaveQueue();
+        Flush();
+    }
+
+    void OnApplicationQuit()
+    {
+        SaveQueue();
+    }
+
+    static string QueuePath => Path.Combine(Application.persistentDataPath, "analytics_queue.txt");
+
+    void SaveQueue()
+    {
+        try
+        {
+            if (queue.Count == 0) File.Delete(QueuePath);
+            else File.WriteAllLines(QueuePath, queue);
+        }
+        catch (Exception) { }
+    }
+
+    void LoadSavedQueue()
+    {
+        try
+        {
+            if (!File.Exists(QueuePath)) return;
+            foreach (var line in File.ReadAllLines(QueuePath))
+                if (line.Length > 0 && queue.Count < MaxQueue) queue.Add(line);
+            File.Delete(QueuePath);
+        }
+        catch (Exception) { }
     }
 
     void Flush()
@@ -125,6 +159,7 @@ public class AnalyticsClient : MonoBehaviour
             {
                 queue.RemoveRange(0, Mathf.Min(count, queue.Count));
                 failedAttempts = 0;
+                SaveQueue(); // 이미 보낸 이벤트가 다음 실행 때 중복 전송되지 않도록 저장본 갱신
             }
         }
         sending = false;

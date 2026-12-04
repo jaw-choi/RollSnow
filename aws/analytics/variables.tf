@@ -1,7 +1,7 @@
 variable "region" {
   description = "AWS 리전 (서울)"
   type        = string
-  default     = "ap-northeast-2"
+  default     = "ap-southeast-2"
 }
 
 variable "raw_retention_days" {
@@ -13,11 +13,11 @@ variable "raw_retention_days" {
 variable "throttle_rate" {
   description = "API 초당 평균 요청 한도"
   type        = number
-  default     = 50
+  default     = 5
 }
 
 variable "throttle_burst" {
   description = "API 순간 최대 요청 수"
   type        = number
-  default     = 100
+  default     = 10
 }
