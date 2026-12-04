@@ -23,8 +23,7 @@ public class PlayerController : MonoBehaviour
     int startingMoveDir = 1;
 
     [Header("Turn Settings")]
-    public float tapThreshold = 0.18f; // seconds to consider a tap (quick flip)
-    public float slowFlipDuration = 0.3f; // duration of slow flip when long-press
+    public float slowFlipDuration = 0.3f; // 탭할 때 방향이 바뀌는 데 걸리는 시간
     [SerializeField] private float highSpeedTurnAccelerationMultiplier = 1.6f;
     [SerializeField] private float highSpeedFlipDurationMultiplier = 0.75f;
     [SerializeField] private bool preserveSpeedWhileTurning = true;
@@ -43,14 +42,10 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private int turnBurstCount = 8;
 
     // press/flip state
-    bool isPressing = false;
-    float pressStartTime = 0f;
     bool flipInProgress = false;
     float flipStartValue = 0f;
     float flipTargetValue = 0f;
     float flipProgress = 0f;
-    // prevent repeated flips while holding the same press
-    bool flipTriggeredThisPress = false;
     float currentFlipDuration = 0.6f;
     float currentMoveSpeed;
     float baseMoveSpeed;
@@ -178,41 +173,16 @@ public class PlayerController : MonoBehaviour
             touchUnavailableLogged = true;
         }
 
-        // 2) when pressed, start tracking to differentiate tap vs hold.
+        // 2) 탭 한 번 = 방향 전환 한 번. 손가락이 닿는 순간 바로 꺾는다(길게 누르기 구분 없음).
         if (boundarySlideActive && (pressedDown || released))
         {
             ReleaseBoundarySlideToMap();
             pressedDown = false;
-            released = false;
         }
 
-        // Pressed down handling
         if (pressedDown)
         {
-            // new press: allow flip for this press
-            flipTriggeredThisPress = false;
-            isPressing = true;
-            pressStartTime = Time.time;
-        }
-
-        // Released handling (determine tap vs long press)
-        if (released && isPressing)
-        {
-            // Start flip on release if not already triggered for this press
-            if (!flipTriggeredThisPress)
-            {
-                StartFlip(slowFlipDuration);
-            }
-            isPressing = false;
-        }
-
-        // If holding and reached tapThreshold, begin gradual flip while still holding
-        if (isPressing && !flipTriggeredThisPress)
-        {
-            if (Time.time - pressStartTime >= tapThreshold)
-            {
-                StartFlip(slowFlipDuration);
-            }
+            StartFlip(slowFlipDuration);
         }
 
         // progress any gradual flip
@@ -253,7 +223,6 @@ public class PlayerController : MonoBehaviour
         float durationMultiplier = Mathf.Lerp(1f, highSpeedFlipDurationMultiplier, GetSpeedNormalized());
         currentFlipDuration = Mathf.Max(0.0001f, duration * Mathf.Max(0.01f, durationMultiplier));
         flipInProgress = true;
-        flipTriggeredThisPress = true;
         EmitTurnBurst();
         AudioManager.instance?.PlaySfx(AudioManager.Sfx.Curve);
         //AudioManager.instance.BoostMusic(0.4f, 0.2f);
@@ -332,10 +301,7 @@ public class PlayerController : MonoBehaviour
         flipTargetValue = startingMoveDir;
         flipProgress = 0f;
         currentFlipDuration = slowFlipDuration;
-        isPressing = false;
         flipInProgress = false;
-        flipTriggeredThisPress = false;
-        pressStartTime = 0f;
         if (speedEffectRoutine != null)
         {
             StopCoroutine(speedEffectRoutine);
@@ -405,7 +371,6 @@ public class PlayerController : MonoBehaviour
         moveDir = targetDir;
         dirValue = targetDir;
         flipInProgress = false;
-        flipTriggeredThisPress = true;
     }
 
     int GetBoundaryReturnDir()

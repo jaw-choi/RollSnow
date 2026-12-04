@@ -137,3 +137,11 @@
 - **어떻게:** WorldScroller(구간 18개 재사용), PlayerController(탭·길게 누르기 두 동작), 장애물 프리팹(그림 외곽 다각형 판정)을 직접 확인해 원인을 적고, 비용 대비 효과 순으로 단계를 정함
 - **배운 점:** 탑다운 시점 게임에서는 장애물 판정을 그림 전체가 아니라 바닥에 닿는 부분에 둬야 보이는 것과 맞는다
 - **변경 파일:** `docs/ai-ops/06_GAMEPLAY_PLAN.md`
+
+## 2026-12-04 10:58 — 조작 통일: 탭 한 번에 즉시 방향 전환
+- **브랜치:** `gameplay/tap-controls`
+- **무엇을:** 짧은 탭(손을 뗄 때 전환)과 길게 누르기(0.18초 뒤 전환)로 나뉘어 있던 입력을 '손가락이 닿는 순간 한 번 전환'으로 통일
+- **왜:** 처음 하는 사람이 스와이프인지 탭인지, 왜 반응이 늦는지 헷갈려 함(감독관 결정: 탭 전환 하나로 통일)
+- **어떻게:** PlayerController.Update의 누름 시간 추적(isPressing, pressStartTime, flipTriggeredThisPress, tapThreshold)을 제거하고 pressedDown 때 StartFlip 호출. 벽에 붙어 미끄러질 때 탭은 기존처럼 벽에서 떼는 동작만 함. EditMode 테스트 24/24 통과
+- **배운 점:** 기존 방식은 짧은 탭조차 손을 뗄 때까지 반응이 없어 입력 지연처럼 느껴졌다. 누르는 순간 반응하는 것이 체감 조작감에 가장 크다
+- **변경 파일:** `Rolling Snow/Assets/Scripts/PlayerController.cs`
