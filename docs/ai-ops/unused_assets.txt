@@ -1,92 +1,13 @@
-## Materials: 34 files, 2.09 MB
-     569.5 KB  Materials/settingsAsset/Exclude.png
-     363.2 KB  Materials/UIAsset/샵 ui 2 16.png
-     363.2 KB  Materials/UIAsset/샵 ui 2 16.png
-     238.7 KB  Materials/UIAsset/설정 ui 2.png
-     238.7 KB  Materials/UIAsset/설정 ui 2.png
-      70.9 KB  Materials/mainMenuAsset/ui 배경 2.png
-      50.9 KB  Materials/InGameAsset/나무1.svg
-      50.3 KB  Materials/InGameAsset/흑임자.svg
-      32.7 KB  Materials/InGameAsset/나무2.svg
-      19.9 KB  Materials/InGameAsset/수풀.svg
-      15.9 KB  Materials/InGameAsset/나무3.svg
-      13.7 KB  Materials/page2/설정 ui 14.png
-      13.7 KB  Materials/page2/설정 ui 14.png
-      11.5 KB  Materials/RankingAsset/infomation.png
-      11.0 KB  Materials/InGameAsset/돌1.svg
-      10.8 KB  Materials/InGameAsset/돌2.svg
-       9.8 KB  Materials/InGameAsset/snow basic.svg
-       7.3 KB  Materials/RankingAsset/안내.png
-       5.0 KB  Materials/ItemPrefab/speed up item.prefab
-       5.0 KB  Materials/ItemPrefab/speed down item.prefab
-       2.6 KB  Materials/shopAsset/11_0.prefab
-       2.5 KB  Materials/settingsAsset/111_1.prefab
-       2.5 KB  Materials/shopAsset/11_0 1.prefab
-       2.5 KB  Materials/InventoryAsset/111_0.prefab
-       2.4 KB  Materials/InGameAsset/흑임자 데스.prefab
-       2.4 KB  Materials/InGameAsset/snow shade 2.prefab
-       2.4 KB  Materials/InGameAsset/snow shade 1.prefab
-       2.4 KB  Materials/InGameAsset/눈덩이2.prefab
-       2.4 KB  Materials/InGameAsset/snow yellow.prefab
-       2.4 KB  Materials/InGameAsset/snow 2.prefab
-       2.4 KB  Materials/InGameAsset/snow 1.prefab
-       2.4 KB  Materials/InGameAsset/snow pink.prefab
-       2.4 KB  Materials/InGameAsset/snow mint.prefab
-       2.4 KB  Materials/InGameAsset/snow grey.prefab
-## Fonts: 2 files, 1.59 MB
+## Fonts: 1 files, 0.89 MB
      914.8 KB  Fonts/강원교육튼튼.ttf
-     709.7 KB  Fonts/NanumSquareEB.ttf
-## Prefabs: 28 files, 0.61 MB
-     114.4 KB  Prefabs/Particle System.prefab
-      51.6 KB  Prefabs/SettingsPanel.prefab
-      33.2 KB  Prefabs/death motion/death motion/IMG_1865.svg
-      33.2 KB  Prefabs/death motion/death motion/IMG_1865 1.svg
-      32.6 KB  Prefabs/death motion/death motion/IMG_1864.svg
-      32.6 KB  Prefabs/death motion/death motion/IMG_1864 1.svg
-      30.9 KB  Prefabs/death motion/death motion/IMG_1863.svg
-      30.9 KB  Prefabs/death motion/death motion/IMG_1863 1.svg
-      29.6 KB  Prefabs/death motion/death motion/IMG_1866.svg
-      29.6 KB  Prefabs/death motion/death motion/IMG_1866 1.svg
-      22.6 KB  Prefabs/SHOP Variant.prefab
-      22.1 KB  Prefabs/death motion/death motion/IMG_1867.svg
-      22.1 KB  Prefabs/death motion/death motion/IMG_1867 1.svg
-      20.4 KB  Prefabs/death motion/death motion/IMG_1862.svg
-      20.4 KB  Prefabs/death motion/death motion/IMG_1862 1.svg
-      14.7 KB  Prefabs/death motion/death motion/IMG_1868.svg
-      14.7 KB  Prefabs/death motion/death motion/IMG_1868 1.svg
-      10.4 KB  Prefabs/death motion/death motion/IMG_1861.svg
-      10.4 KB  Prefabs/death motion/death motion/IMG_1861 1.svg
-       9.4 KB  Prefabs/death motion/death motion/IMG_1869.svg
-       9.4 KB  Prefabs/death motion/death motion/IMG_1869 1.svg
-       5.1 KB  Prefabs/death motion/death motion/IMG_1870.svg
-       5.1 KB  Prefabs/death motion/death motion/IMG_1870 1.svg
-       3.2 KB  Prefabs/death motion/death motion/IMG_1871.svg
-       3.2 KB  Prefabs/death motion/death motion/IMG_1871 1.svg
-       3.0 KB  Prefabs/death motion/death motion/IMG_1872.svg
-       3.0 KB  Prefabs/death motion/death motion/IMG_1872 1.svg
-       2.5 KB  Prefabs/Ground.prefab
-## Audio: 3 files, 0.36 MB
-     233.6 KB  Audio/deathSound.wav
-      85.2 KB  Audio/curve
-      54.2 KB  Audio/curve.wav
-## Figma: 3 files, 0.24 MB
-     116.3 KB  Figma/Pages/Page 1.prefab
-     113.3 KB  Figma/Pages/ui page.prefab
-      18.1 KB  Figma/Pages/asset.prefab
-## Scripts: 7 files, 0.02 MB
-       5.9 KB  Scripts/UI/AchievementRewardPopup.cs
-       5.2 KB  Scripts/UI/NoHeartsRestartMessage.cs
-       3.0 KB  Scripts/UI/SettingsAudioUI.cs
-       2.6 KB  Scripts/MenuManager.cs
-       1.5 KB  Scripts/PlayButton.cs
-       1.3 KB  Scripts/Localization/LocalizedSpriteRenderer.cs
-       1.0 KB  Scripts/FinishLine.cs
-## Textures: 1 files, 0.02 MB
-      17.0 KB  Textures/track_texture.asset
+## Materials: 5 files, 0.04 MB
+      10.4 KB  Materials/InGameAsset/snow shade 2.svg
+       9.8 KB  Materials/InGameAsset/snow pink.svg
+       8.9 KB  Materials/InGameAsset/snow 2.svg
+       8.4 KB  Materials/InGameAsset/눈덩이2.svg
+       5.8 KB  Materials/InGameAsset/snow 1.svg
 ## Data: 2 files, 0.00 MB
        1.2 KB  Data/FigmaPrefabMap.asset
        1.0 KB  Data/UnityFigmaBridgeSettings.asset
-## InputActions: 1 files, 0.00 MB
-       1.1 KB  InputActions/Restart.inputactions
 ## UI Toolkit: 1 files, 0.00 MB
        0.0 KB  UI Toolkit/UnityThemes/UnityDefaultRuntimeTheme.tss
