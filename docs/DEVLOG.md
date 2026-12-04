@@ -105,3 +105,11 @@
 - **어떻게:** exportAsGoogleAndroidProject=true로 활성 씬을 빌드하고 실패 시 종료 코드 1. 출력 경로는 CLI가 넘기는 -buildOutput 사용. 검증 결과: errors=0, warnings=27, 내보낸 gradle에 firebase-storage 없음
 - **배운 점:** EDM4U가 빌드 중 settingsTemplate.gradle에 절대 경로를 써 넣고 AndroidResolverDependencies.xml을 바꾸므로 빌드 후 되돌려야 다른 PC에서 깨지지 않는다
 - **변경 파일:** `Rolling Snow/Assets/Editor/CIBuild.cs`, `Rolling Snow/Assets/Editor/CIBuild.cs.meta`
+
+## 2026-12-04 10:29 — 미사용 에셋 79개 삭제
+- **브랜치:** `ai-ops/remove-unused`
+- **무엇을:** 어디에서도 참조되지 않는 머티리얼·프리팹·SVG·오디오·Figma 페이지·스크립트 7개 등 79개 파일과 빈 폴더 메타 4개 삭제 (약 4.5MB)
+- **왜:** 프로젝트 정리와 에디터 임포트 시간 단축. 감독관 승인(권한 위임) 후 진행
+- **어떻게:** find_unused_assets.py 후보 82개 중 다른 파일이 참조하는 원본 폰트(강원교육튼튼.ttf: SDF 에셋의 원본), Figma 브리지 설정 2개, UI Toolkit 테마는 제외. 스크립트는 클래스 이름이 다른 코드에 없는지, 자동 실행 속성이 없는지 확인. 삭제 후 EditMode 테스트 24/24 통과, Android 내보내기 빌드 errors=0
+- **배운 점:** 한글 파일명은 NFC/NFD 두 형태로 같은 이름이 두 개 존재할 수 있어 비교 전에 정규화해야 한다. 참조를 지우면 2차 미사용 후보(SVG 5개)가 새로 생긴다
+- **변경 파일:** `Rolling Snow/Assets/Audio/curve`, `Rolling Snow/Assets/Audio/curve.meta`, `Rolling Snow/Assets/Audio/curve.wav`, `Rolling Snow/Assets/Audio/curve.wav.meta`, `Rolling Snow/Assets/Audio/deathSound.wav`, `Rolling Snow/Assets/Audio/deathSound.wav.meta`, `Rolling Snow/Assets/Figma/Pages.meta`, `Rolling Snow/Assets/Figma/Pages/Page 1.prefab`, `Rolling Snow/Assets/Figma/Pages/Page 1.prefab.meta`, `Rolling Snow/Assets/Figma/Pages/asset.prefab`, `Rolling Snow/Assets/Figma/Pages/asset.prefab.meta`, `Rolling Snow/Assets/Figma/Pages/ui page.prefab`, `Rolling Snow/Assets/Figma/Pages/ui page.prefab.meta`, `Rolling Snow/Assets/Fonts/NanumSquareEB.ttf`, `Rolling Snow/Assets/Fonts/NanumSquareEB.ttf.meta` 외 148개
