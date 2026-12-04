@@ -97,3 +97,11 @@
 - **어떻게:** BackendRankReward.FunctionKey를 설정하는 코드가 없음을 확인(빈 값이면 전송하지 않음)
 - **배운 점:** 보안 판단은 필드 존재만 보지 말고 값이 실제로 채워지는지까지 추적해야 함
 - **변경 파일:** `docs/ai-ops/01_PROJECT_ANALYSIS.md`, `docs/ai-ops/05_FIREBASE_PLAN.md`
+
+## 2026-12-04 10:21 — Android 내보내기 빌드 진입점(CIBuild)
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** unity build --execute-method CIBuild.ExportAndroidProject 로 Android Gradle 프로젝트를 내보내는 에디터 스크립트 추가
+- **왜:** Unity CLI는 Android 기본 빌드가 없어 진입점이 필요. Firebase Storage 제거 후 Android 빌드가 깨지지 않았는지 서명 키 없이 확인하기 위함
+- **어떻게:** exportAsGoogleAndroidProject=true로 활성 씬을 빌드하고 실패 시 종료 코드 1. 출력 경로는 CLI가 넘기는 -buildOutput 사용. 검증 결과: errors=0, warnings=27, 내보낸 gradle에 firebase-storage 없음
+- **배운 점:** EDM4U가 빌드 중 settingsTemplate.gradle에 절대 경로를 써 넣고 AndroidResolverDependencies.xml을 바꾸므로 빌드 후 되돌려야 다른 PC에서 깨지지 않는다
+- **변경 파일:** `Rolling Snow/Assets/Editor/CIBuild.cs`, `Rolling Snow/Assets/Editor/CIBuild.cs.meta`
