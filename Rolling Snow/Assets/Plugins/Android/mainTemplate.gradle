@@ -20,8 +20,6 @@ dependencies {
     implementation 'com.google.firebase:firebase-firestore-unity:13.7.0' // Assets/Firebase/Editor/FirestoreDependencies.xml:23
     implementation 'com.google.firebase:firebase-functions:22.1.0' // Assets/Firebase/Editor/FunctionsDependencies.xml:16
     implementation 'com.google.firebase:firebase-functions-unity:13.7.0' // Assets/Firebase/Editor/FunctionsDependencies.xml:23
-    implementation 'com.google.firebase:firebase-storage:22.0.1' // Assets/Firebase/Editor/StorageDependencies.xml:16
-    implementation 'com.google.firebase:firebase-storage-unity:13.7.0' // Assets/Firebase/Editor/StorageDependencies.xml:23
 // Android Resolver Dependencies End
 **DEPS**}
 

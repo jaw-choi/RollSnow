@@ -57,3 +57,11 @@
 - **어떻게:** Firebase 폴더별 용량 측정, 백엔드 스크립트의 읽기/쓰기 호출 흐름 추적
 - **배운 점:** Firebase 용량의 대부분(약 350MB)이 에디터·데스크톱용 네이티브 라이브러리라 APK에는 안 들어감. 로그인 때 역대 최고점을 오늘 랭킹에 넣어 일일 랭킹이 사실상 역대 랭킹으로 동작함. 사용하지 않는 Storage 모듈이 설치돼 있음
 - **변경 파일:** `docs/ai-ops/README.md`, `docs/ai-ops/05_FIREBASE_PLAN.md`
+
+## 2026-12-04 09:47 — Firebase SDK 정리: 미사용 Storage 모듈, tvOS·Linux 네이티브 라이브러리 제거
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** Firebase Storage(dll, 네이티브 라이브러리, 의존성 XML, m2repository, 에디터 아이콘) 제거, Assets/Plugins/tvOS 제거, x86_64 Linux용 .so 제거, mainTemplate.gradle과 AndroidResolverDependencies.xml에서 firebase-storage 의존성 삭제
+- **왜:** Storage는 코드에서 사용 0곳. tvOS·Linux는 빌드 대상이 아님. 저장소 약 210MB 감소, Android/iOS 빌드에서 Storage 라이브러리 제외
+- **어떻게:** git rm으로 추적 파일 삭제, EDM4U가 생성한 gradle 템플릿의 storage 줄을 직접 삭제(다음 Resolve 때도 Storage 의존성 XML이 없으므로 다시 생기지 않음). iOS가 출시돼 있어 iOS용 파일과 Mac 에디터용 .bundle은 유지
+- **배운 점:** iOS를 빌드하려면 Mac이 필요하므로 iOS 출시 = Mac 에디터용 Firebase .bundle이 필요하다는 뜻. Firebase 용량 대부분은 에디터·데스크톱용이라 APK 크기와는 무관함
+- **변경 파일:** `Rolling Snow/Assets/Editor Default Resources/Firebase/fb_storage.png`, `Rolling Snow/Assets/Editor Default Resources/Firebase/fb_storage.png.meta`, `Rolling Snow/Assets/Editor Default Resources/Firebase/fb_storage_dark.png`, `Rolling Snow/Assets/Editor Default Resources/Firebase/fb_storage_dark.png.meta`, `Rolling Snow/Assets/Firebase/Editor/FirebaseStorage_version-13.7.0_manifest.txt`, `Rolling Snow/Assets/Firebase/Editor/FirebaseStorage_version-13.7.0_manifest.txt.meta`, `Rolling Snow/Assets/Firebase/Editor/StorageDependencies.xml`, `Rolling Snow/Assets/Firebase/Editor/StorageDependencies.xml.meta`, `Rolling Snow/Assets/Firebase/Plugins/Firebase.Storage.dll`, `Rolling Snow/Assets/Firebase/Plugins/Firebase.Storage.dll.meta`, `Rolling Snow/Assets/Firebase/Plugins/iOS/Firebase.Storage.dll`, `Rolling Snow/Assets/Firebase/Plugins/iOS/Firebase.Storage.dll.meta`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppApp-13_7_0.so`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppApp-13_7_0.so.meta`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppAuth.so` 외 41개
