@@ -73,3 +73,11 @@
 - **어떻게:** TryGetNickname이 읽은 스냅샷을 BackendGameData에 넘겨 재사용, ensuredUid 플래그. 마지막 제출을 'uid|날짜|점수' 한 줄로 PlayerPrefs에 저장. 익명 로그인은 저장된 게스트 자격 증명이 없을 때만 시도해 기존 유저의 uid가 바뀌지 않게 함. 로그는 [Conditional] 래퍼로 릴리스에서 호출 자체를 제거. Unity 배치 테스트 24/24 통과
 - **배운 점:** FindSystemTimeZoneById('Korea Standard Time')는 Windows 전용 ID라 Android/iOS에서 매번 예외 후 대체값을 썼음. 사용자 문서 생성 시 TheBackend 예제 데이터(Starter Sword 등)가 그대로 저장되고 있음 — 보상 함수가 이 필드를 쓰는지 몰라 이번엔 건드리지 않음
 - **변경 파일:** `Rolling Snow/Assets/Scripts/Backend/BackendLogin.cs`, `Rolling Snow/Assets/Scripts/Backend/BackendRank.cs`, `Rolling Snow/Assets/Scripts/Backend/UserData.cs`, `Rolling Snow/Assets/Scripts/Managers/BackendManager.cs`, `Rolling Snow/Assets/Scripts/Backend/RankSubmitPolicy.cs`, `Rolling Snow/Assets/Scripts/Backend/RankSubmitPolicy.cs.meta`, `Rolling Snow/Assets/Tests/Editor/RankSubmitPolicyTests.cs`, `Rolling Snow/Assets/Tests/Editor/RankSubmitPolicyTests.cs.meta`
+
+## 2026-12-04 10:04 — Firebase 서버 코드: 보안 규칙 2종, submitScore 함수, 규칙 테스트
+- **브랜치:** `ai-ops/firebase`
+- **무엇을:** firebase/firestore.rules(전환기), firestore.strict.rules(최종), functions/submitScore(입력 검증, 역대 최고점 유지, 3초 연속 제출 제한, App Check 옵션), 규칙 에뮬레이터 테스트, 함수 검증 단위 테스트, 배포 순서 README
+- **왜:** 클라이언트가 랭킹 점수를 직접 써서 조작이 가능. 출시된 앱을 깨지 않고 단계적으로 막기 위해 규칙을 두 단계로 나눔
+- **어떻게:** 전환기 규칙은 지금 앱의 쓰기 형태(필드 5개, 점수 증가만)를 허용하고 나머지를 거부. 함수는 기존 DailyRankReward와 codebase를 분리해 배포해도 기존 함수가 지워지지 않게 함. Unity Android 모듈에 들어 있는 OpenJDK로 Firestore 에뮬레이터를 돌려 규칙 테스트 9/9, 8/8 통과, 함수 검증 6/6 통과. 배포는 하지 않음
+- **배운 점:** 앱은 FirebaseFunctions.DefaultInstance(us-central1)로 호출하므로 함수 리전을 서울로 두면 호출이 실패함 — 처음에 서울로 썼다가 기본 리전으로 수정. 기존 보안 규칙을 모르므로 배포 전에 콘솔의 현재 규칙을 백업하고 비교해야 함
+- **변경 파일:** `firebase/`

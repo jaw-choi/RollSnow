@@ -1,0 +1,43 @@
+rules_version = '2';
+
+// Rolling Snow Firestore 보안 규칙 — 1차(전환기) 버전.
+// 현재 배포된 앱(클라이언트가 랭킹을 직접 씀)과 호환되면서 조작 범위를 좁힌다.
+// 모든 유저가 submitScore 함수를 쓰는 앱으로 업데이트한 뒤에는 firestore.strict.rules로 바꾼다.
+// Cloud Functions(Admin SDK)는 이 규칙의 영향을 받지 않는다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function validNickname(n) { return n is string && n.size() <= 12; }
+    function validScore(s) { return s is int && s >= 0 && s <= 10000000; }
+
+    // 사용자 문서: 닉네임 중복 확인(nicknameLower 조회) 때문에 로그인 유저는 읽기 가능.
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.get('uid', uid) == uid
+        && validNickname(request.resource.data.get('nickname', ''))
+        && validScore(request.resource.data.get('score', 0));
+      allow delete: if false;
+    }
+
+    // 일일 랭킹 항목: 본인 항목만, 정해진 필드만, 점수는 같거나 오를 때만(역대 최고점 방식).
+    match /leaderboards/{boardId}/daily/{dateKey}/entries/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'score', 'dateKey', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.dateKey == dateKey
+        && validNickname(request.resource.data.nickname)
+        && validScore(request.resource.data.score)
+        && (resource == null || request.resource.data.score >= resource.data.score);
+      allow delete: if false;
+    }
+
+    // 그 밖의 경로는 클라이언트 접근 금지.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

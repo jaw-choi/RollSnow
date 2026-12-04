@@ -1,0 +1,31 @@
+rules_version = '2';
+
+// Rolling Snow Firestore 보안 규칙 — 최종 버전.
+// 랭킹 쓰기는 submitScore 함수(Admin SDK)만 할 수 있다. 앱에서 BackendRank.UseSubmitScoreFunction = true인
+// 버전이 대부분의 유저에게 퍼진 뒤 배포한다. 구버전 앱은 랭킹 등록이 실패하게 된다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function validNickname(n) { return n is string && n.size() <= 12; }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      // 점수(score)는 함수만 쓴다. 클라이언트는 닉네임·기본 필드만.
+      allow create, update: if isOwner(uid)
+        && !request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasAny(['score'])
+        && validNickname(request.resource.data.get('nickname', ''));
+      allow delete: if false;
+    }
+
+    match /leaderboards/{boardId}/daily/{dateKey}/entries/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
