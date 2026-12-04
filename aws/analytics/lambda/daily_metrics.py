@@ -79,7 +79,9 @@ def handler(event, context):
     s3 = boto3.client("s3")
     bucket = os.environ["BUCKET"]
     day = (datetime.now(KST) - timedelta(days=1)).date()
-    # Firehose 파티션(dt)은 UTC 기준이므로 KST 하루는 UTC 이틀에 걸친다. 단순화를 위해 UTC 날짜 기준으로 집계한다.
+    if isinstance(event, dict) and event.get("date"):  # 수동 재집계: {"date": "YYYY-MM-DD"}
+        day = datetime.strptime(event["date"], "%Y-%m-%d").date()
+    # 수집 파티션(dt)은 UTC 기준이므로 KST 하루는 UTC 이틀에 걸친다. 단순화를 위해 UTC 날짜 기준으로 집계한다.
     dt = day.isoformat()
 
     metrics = {k: _num(run_query(q.format(dt=dt))[0][0]) for k, q in QUERIES.items()}

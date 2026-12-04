@@ -145,3 +145,11 @@
 - **어떻게:** PlayerController.Update의 누름 시간 추적(isPressing, pressStartTime, flipTriggeredThisPress, tapThreshold)을 제거하고 pressedDown 때 StartFlip 호출. 벽에 붙어 미끄러질 때 탭은 기존처럼 벽에서 떼는 동작만 함. EditMode 테스트 24/24 통과
 - **배운 점:** 기존 방식은 짧은 탭조차 손을 뗄 때까지 반응이 없어 입력 지연처럼 느껴졌다. 누르는 순간 반응하는 것이 체감 조작감에 가장 크다
 - **변경 파일:** `Rolling Snow/Assets/Scripts/PlayerController.cs`
+
+## 2026-12-04 11:08 — AWS 분석 배포 (비용 최소화, Firehose 제거, 로컬 우선 전송)
+- **브랜치:** `aws/no-firehose`
+- **무엇을:** aws/analytics를 ap-southeast-2에 실제 배포. Firehose를 빼고 Lambda가 S3에 직접 저장. 앱은 이벤트를 기기에 모아 백그라운드 전환 시에만 전송하고 못 보낸 것은 파일로 보관
+- **왜:** 감독관 지시: 비용 최소화, 장애 복구는 1주일 안이면 충분, 최대한 로컬 정보를 쓰고 서버 역할 축소. 또 이 계정 SCP가 Firehose 태그를 명시적으로 금지
+- **어떻게:** Terraform에서 Firehose·IAM 제거, Lambda 128MB, 로그 보관 7일, S3 IA 전환 제거, API 제한 초당 5. ingest는 요청마다 gzip JSON 파일 1개를 events/dt=날짜/ 에 저장. daily_metrics에 수동 날짜 지정 추가. 실제 요청으로 수집→S3→Athena→지표까지 확인 후 테스트 데이터 삭제. 수집 키가 든 AnalyticsConfig 에셋은 공개 저장소라 gitignore. Lambda 테스트 9/9, Unity EditMode 24/24
+- **배운 점:** 새 'aws login' 세션은 Terraform provider가 못 읽어 export-credentials로 넘겨야 한다. CLI가 덮어쓰기 확인을 물으면 비대화형 셸에서 EOF로 죽으므로 새 프로필로 로그인했다. 작은 객체는 S3 IA가 오히려 비싸다
+- **변경 파일:** `.gitignore`, `Rolling Snow/Assets/Scripts/Analytics/AnalyticsClient.cs`, `automation/daily_report.py`, `aws/analytics/README.md`, `aws/analytics/lambda/daily_metrics.py`, `aws/analytics/lambda/ingest.py`, `aws/analytics/main.tf`, `aws/analytics/tests/test_lambdas.py`, `aws/analytics/variables.tf`

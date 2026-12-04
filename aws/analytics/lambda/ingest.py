@@ -1,13 +1,16 @@
-"""앱 이벤트 수집 Lambda (API Gateway HTTP API → Firehose).
+"""앱 이벤트 수집 Lambda (API Gateway HTTP API → S3).
 
 요청: POST /events, 헤더 x-api-key, 본문 {"events": [ {name, ts, session, user, ver, platform, props}, ... ]}
-허용된 이벤트 이름과 필드만 통과시키고, 서버 수신 시각을 붙여 Firehose로 보낸다.
+허용된 이벤트 이름과 필드만 통과시키고, 서버 수신 시각을 붙여
+s3://$BUCKET/events/dt=YYYY-MM-DD/<수신시각>-<임의값>.json.gz 로 요청마다 파일 하나씩 저장한다.
 """
 import base64
+import gzip
 import hmac
 import json
 import os
 import time
+import uuid
 
 ALLOWED_EVENTS = {"session_start", "run_start", "run_end", "currency_change", "gacha_pull", "ui_click", "feedback_submit"}
 MAX_EVENTS = 100
@@ -15,15 +18,15 @@ MAX_PROPS = 20
 MAX_STR = 200
 MAX_BODY = 256 * 1024
 
-_firehose = None
+_s3 = None
 
 
 def _client():
-    global _firehose
-    if _firehose is None:
+    global _s3
+    if _s3 is None:
         import boto3
-        _firehose = boto3.client("firehose")
-    return _firehose
+        _s3 = boto3.client("s3")
+    return _s3
 
 
 def _s(v, limit=MAX_STR):
@@ -76,10 +79,16 @@ def handler(event, context):
     received_at = int(time.time() * 1000)
     cleaned = [c for c in (clean_event(e, received_at) for e in events[:MAX_EVENTS]) if c]
     if cleaned:
-        out = _client().put_record_batch(
-            DeliveryStreamName=os.environ["STREAM_NAME"],
-            Records=[{"Data": (json.dumps(c, ensure_ascii=False) + "\n").encode("utf-8")} for c in cleaned],
-        )
-        if out.get("FailedPutCount"):
-            return _resp(503, {"error": "retry", "failed": out["FailedPutCount"]})
+        day = time.strftime("%Y-%m-%d", time.gmtime(received_at / 1000))
+        body = "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cleaned).encode("utf-8")
+        try:
+            _client().put_object(
+                Bucket=os.environ["BUCKET"],
+                Key=f"events/dt={day}/{received_at}-{uuid.uuid4().hex[:8]}.json.gz",
+                Body=gzip.compress(body),
+                ContentType="application/json",
+                ContentEncoding="gzip",
+            )
+        except Exception:  # 앱이 이벤트를 보관했다가 다시 보내도록 503
+            return _resp(503, {"error": "retry"})
     return _resp(200, {"accepted": len(cleaned), "dropped": len(events) - len(cleaned)})

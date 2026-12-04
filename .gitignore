@@ -104,3 +104,7 @@ Thumbs.db
 # AI ops automation
 automation/.graph_state.sqlite*
 __pycache__/
+
+# AWS 수집 주소·키 (공개 저장소에 올리지 않음, aws/analytics README 참고)
+Rolling Snow/Assets/Resources/AnalyticsConfig.asset
+Rolling Snow/Assets/Resources/AnalyticsConfig.asset.meta

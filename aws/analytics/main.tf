@@ -1,5 +1,6 @@
 # Rolling Snow 유저 데이터 수집·분석 (AWS)
-# 흐름: 앱 → API Gateway(HTTP) → Lambda(검증) → Firehose → S3(날짜 파티션, gzip JSON)
+# 흐름: 앱 → API Gateway(HTTP) → Lambda(검증) → S3(날짜 파티션, 요청마다 gzip JSON 파일 1개)
+# 비용 최소화: 상시 과금 리소스 없음, Firehose 없음(이 계정 SCP가 Firehose 태그를 막기도 함).
 #       → Glue 테이블(파티션 프로젝션) → Athena
 #       EventBridge(매일 09:00 KST) → Lambda(일일 지표) → S3 metrics/daily/YYYY-MM-DD.json
 
@@ -56,10 +57,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "data" {
     id     = "raw-events"
     status = "Enabled"
     filter { prefix = "events/" }
-    transition {
-      days          = 90
-      storage_class = "STANDARD_IA"
-    }
+    # IA 전환 없음: 이벤트 파일이 작아(128KB 미만) IA의 최소 과금 크기 때문에 오히려 비싸짐
     expiration { days = var.raw_retention_days }
   }
   rule {
@@ -67,41 +65,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "data" {
     status = "Enabled"
     filter { prefix = "athena-results/" }
     expiration { days = 7 }
-  }
-}
-
-# ---------- Firehose ----------
-resource "aws_iam_role" "firehose" {
-  name = "${local.name}-firehose"
-  assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
-    Statement = [{ Effect = "Allow", Principal = { Service = "firehose.amazonaws.com" }, Action = "sts:AssumeRole" }]
-  })
-}
-
-resource "aws_iam_role_policy" "firehose" {
-  role = aws_iam_role.firehose.id
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = ["s3:PutObject", "s3:GetBucketLocation", "s3:ListBucket", "s3:AbortMultipartUpload"]
-      Resource = [aws_s3_bucket.data.arn, "${aws_s3_bucket.data.arn}/*"]
-    }]
-  })
-}
-
-resource "aws_kinesis_firehose_delivery_stream" "events" {
-  name        = "${local.name}-events"
-  destination = "extended_s3"
-  extended_s3_configuration {
-    role_arn            = aws_iam_role.firehose.arn
-    bucket_arn          = aws_s3_bucket.data.arn
-    prefix              = "events/dt=!{timestamp:yyyy-MM-dd}/"
-    error_output_prefix = "errors/!{firehose:error-output-type}/dt=!{timestamp:yyyy-MM-dd}/"
-    compression_format  = "GZIP"
-    buffering_size      = 5
-    buffering_interval  = 300
   }
 }
 
@@ -130,7 +93,6 @@ resource "aws_iam_role_policy" "lambda" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Action = ["firehose:PutRecordBatch"], Resource = aws_kinesis_firehose_delivery_stream.events.arn },
       {
         Effect   = "Allow"
         Action   = ["athena:StartQueryExecution", "athena:GetQueryExecution", "athena:GetQueryResults"]
@@ -158,10 +120,10 @@ resource "aws_lambda_function" "ingest" {
   filename         = data.archive_file.lambdas.output_path
   source_code_hash = data.archive_file.lambdas.output_base64sha256
   timeout          = 10
-  memory_size      = 256
+  memory_size      = 128
   environment {
     variables = {
-      STREAM_NAME    = aws_kinesis_firehose_delivery_stream.events.name
+      BUCKET         = aws_s3_bucket.data.bucket
       CLIENT_API_KEY = random_password.client_api_key.result
     }
   }
@@ -169,7 +131,7 @@ resource "aws_lambda_function" "ingest" {
 
 resource "aws_cloudwatch_log_group" "ingest" {
   name              = "/aws/lambda/${aws_lambda_function.ingest.function_name}"
-  retention_in_days = 14
+  retention_in_days = 7
 }
 
 # ---------- API Gateway (HTTP API) ----------
@@ -294,7 +256,7 @@ resource "aws_lambda_function" "daily_metrics" {
   filename         = data.archive_file.lambdas.output_path
   source_code_hash = data.archive_file.lambdas.output_base64sha256
   timeout          = 300
-  memory_size      = 256
+  memory_size      = 128
   environment {
     variables = {
       DATABASE  = aws_glue_catalog_database.main.name
@@ -306,7 +268,7 @@ resource "aws_lambda_function" "daily_metrics" {
 
 resource "aws_cloudwatch_log_group" "daily_metrics" {
   name              = "/aws/lambda/${aws_lambda_function.daily_metrics.function_name}"
-  retention_in_days = 30
+  retention_in_days = 7
 }
 
 resource "aws_cloudwatch_event_rule" "daily" {
