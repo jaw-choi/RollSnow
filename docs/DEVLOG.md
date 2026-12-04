@@ -113,3 +113,11 @@
 - **어떻게:** find_unused_assets.py 후보 82개 중 다른 파일이 참조하는 원본 폰트(강원교육튼튼.ttf: SDF 에셋의 원본), Figma 브리지 설정 2개, UI Toolkit 테마는 제외. 스크립트는 클래스 이름이 다른 코드에 없는지, 자동 실행 속성이 없는지 확인. 삭제 후 EditMode 테스트 24/24 통과, Android 내보내기 빌드 errors=0
 - **배운 점:** 한글 파일명은 NFC/NFD 두 형태로 같은 이름이 두 개 존재할 수 있어 비교 전에 정규화해야 한다. 참조를 지우면 2차 미사용 후보(SVG 5개)가 새로 생긴다
 - **변경 파일:** `Rolling Snow/Assets/Audio/curve`, `Rolling Snow/Assets/Audio/curve.meta`, `Rolling Snow/Assets/Audio/curve.wav`, `Rolling Snow/Assets/Audio/curve.wav.meta`, `Rolling Snow/Assets/Audio/deathSound.wav`, `Rolling Snow/Assets/Audio/deathSound.wav.meta`, `Rolling Snow/Assets/Figma/Pages.meta`, `Rolling Snow/Assets/Figma/Pages/Page 1.prefab`, `Rolling Snow/Assets/Figma/Pages/Page 1.prefab.meta`, `Rolling Snow/Assets/Figma/Pages/asset.prefab`, `Rolling Snow/Assets/Figma/Pages/asset.prefab.meta`, `Rolling Snow/Assets/Figma/Pages/ui page.prefab`, `Rolling Snow/Assets/Figma/Pages/ui page.prefab.meta`, `Rolling Snow/Assets/Fonts/NanumSquareEB.ttf`, `Rolling Snow/Assets/Fonts/NanumSquareEB.ttf.meta` 외 148개
+
+## 2026-12-04 10:37 — 더 이상 권장되지 않는 FindObjectOfType 교체 (15곳)
+- **브랜치:** `ai-ops/find-api`
+- **무엇을:** FindObjectOfType/FindObjectsOfType 호출 15곳을 Unity 6 API(FindAnyObjectByType, FindObjectsByType)로 교체
+- **왜:** Unity 6에서 사용 중단(obsolete) 예정 API이고, 새 API는 정렬을 하지 않아 더 빠름
+- **어떻게:** (true) 인자는 FindObjectsInactive.Include로, 배열 검색은 FindObjectsSortMode.None으로. 모두 싱글톤·이름 검색 용도라 순서에 의존하지 않음을 확인. EditMode 테스트 24/24 통과, 컴파일 경고 CS0618 0건
+- **배운 점:** FindObjectOfType은 내부적으로 인스턴스 ID 정렬을 해서 느리다. 하나만 필요하면 FindAnyObjectByType이 가장 싸다
+- **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`, `Rolling Snow/Assets/Scripts/ItemPickup.cs`, `Rolling Snow/Assets/Scripts/Managers/BackendManager.cs`, `Rolling Snow/Assets/Scripts/Managers/GoldSystem.cs`, `Rolling Snow/Assets/Scripts/Managers/HeartSystem.cs`, `Rolling Snow/Assets/Scripts/ScoreBasedCameraFollow.cs`, `Rolling Snow/Assets/Scripts/UI/AchievementClaimButton.cs`, `Rolling Snow/Assets/Scripts/UI/HeartRewardSample.cs`, `Rolling Snow/Assets/Scripts/UI/RankingPanelUI.cs`

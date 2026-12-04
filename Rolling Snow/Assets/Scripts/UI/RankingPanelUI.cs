@@ -755,7 +755,7 @@ public class RankingPanelUI : MonoBehaviour
     {
         if (Instance == null)
         {
-            Instance = FindObjectOfType<RankingPanelUI>(true);
+            Instance = FindAnyObjectByType<RankingPanelUI>(FindObjectsInactive.Include);
             if (Instance == null)
                 return false;
         }

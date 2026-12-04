@@ -255,7 +255,7 @@ public class GameManager : MonoBehaviour
     ResultPanelUI GetOrFindResultPanel()
     {
         if (resultPanel == null)
-            resultPanel = FindObjectOfType<ResultPanelUI>(true);
+            resultPanel = FindAnyObjectByType<ResultPanelUI>(FindObjectsInactive.Include);
         return resultPanel;
     }
 
@@ -362,7 +362,7 @@ public class GameManager : MonoBehaviour
     {
         if (player == null || player.Equals(null))
         {
-            player = FindObjectOfType<Player>(true);
+            player = FindAnyObjectByType<Player>(FindObjectsInactive.Include);
         }
 
         if ((playerController == null || playerController.Equals(null)) && player != null && !player.Equals(null))
@@ -402,7 +402,7 @@ public class GameManager : MonoBehaviour
     {
         if (gameSceneManager == null || gameSceneManager.Equals(null))
         {
-            gameSceneManager = FindObjectOfType<GameSceneManager>(true);
+            gameSceneManager = FindAnyObjectByType<GameSceneManager>(FindObjectsInactive.Include);
         }
     }
 
@@ -459,7 +459,7 @@ public class GameManager : MonoBehaviour
     {
         if (cameraFollow == null || cameraFollow.Equals(null))
         {
-            cameraFollow = FindObjectOfType<ScoreBasedCameraFollow>(true);
+            cameraFollow = FindAnyObjectByType<ScoreBasedCameraFollow>(FindObjectsInactive.Include);
         }
 
         if ((gameplayCamera == null || gameplayCamera.Equals(null)) && cameraFollow != null && !cameraFollow.Equals(null))
@@ -503,7 +503,7 @@ public class GameManager : MonoBehaviour
 
         if (found == null)
         {
-            var labels = FindObjectsOfType<TextMeshProUGUI>(true);
+            var labels = FindObjectsByType<TextMeshProUGUI>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < labels.Length; i++)
             {
                 var label = labels[i];

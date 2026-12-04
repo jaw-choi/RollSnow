@@ -34,7 +34,7 @@ public class HeartSystem : MonoBehaviour
         if (instance != null)
             return instance;
 
-        instance = FindObjectOfType<HeartSystem>();
+        instance = FindAnyObjectByType<HeartSystem>();
         if (instance == null)
         {
             var go = new GameObject("HeartSystem");

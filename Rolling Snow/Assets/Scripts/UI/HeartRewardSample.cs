@@ -69,7 +69,7 @@ public class HeartRewardSample : MonoBehaviour
         {
             var manager = rewardedAdManager;
             if (manager == null)
-                manager = RewardedAdManager.Instance ?? FindObjectOfType<RewardedAdManager>();
+                manager = RewardedAdManager.Instance ?? FindAnyObjectByType<RewardedAdManager>();
 
             if (manager == null)
             {
@@ -113,7 +113,7 @@ public class HeartRewardSample : MonoBehaviour
         {
             var manager = rewardedAdManager;
             if (manager == null)
-                manager = RewardedAdManager.Instance ?? FindObjectOfType<RewardedAdManager>();
+                manager = RewardedAdManager.Instance ?? FindAnyObjectByType<RewardedAdManager>();
 
             if (manager == null)
             {
