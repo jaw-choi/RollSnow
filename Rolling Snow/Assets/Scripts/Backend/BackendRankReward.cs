@@ -8,6 +8,7 @@ public class BackendRankReward
 {
     public const string DefaultFunctionName = "DailyRankReward";
 
+    [Serializable]
     public struct RewardStatus
     {
         public bool IsSuccess;
@@ -29,6 +30,43 @@ public class BackendRankReward
         public string Message;
     }
 
+    // 비용 최소화: 보상 상태는 다음 초기화 시각까지 바뀌지 않으므로(받을 수 있는 상태 제외) 기기에 저장해 두고 재사용한다.
+    const string StatusCacheKey = "RankReward.StatusCache";
+    const int FallbackCacheSeconds = 600;
+    const int MaxCacheSeconds = 24 * 60 * 60;
+
+    [Serializable]
+    public class StatusCache
+    {
+        public string uid;
+        public string dateKey;
+        public long expiresAtUtcTicks;
+        public RewardStatus status;
+    }
+
+    public static bool IsCacheUsable(StatusCache cache, string uid, string dateKey, DateTime utcNow)
+    {
+        return cache != null && !string.IsNullOrEmpty(uid) && cache.uid == uid && cache.dateKey == dateKey
+               && !cache.status.IsClaimable && utcNow.Ticks < cache.expiresAtUtcTicks;
+    }
+
+    public static StatusCache MakeCache(RewardStatus status, string uid, string dateKey, DateTime utcNow)
+    {
+        int seconds = status.RemainingSeconds > 0 ? Mathf.Min(status.RemainingSeconds, MaxCacheSeconds) : FallbackCacheSeconds;
+        return new StatusCache { uid = uid, dateKey = dateKey, expiresAtUtcTicks = utcNow.AddSeconds(seconds).Ticks, status = status };
+    }
+
+    static string CurrentUid()
+    {
+        var user = Firebase.Auth.FirebaseAuth.DefaultInstance?.CurrentUser;
+        return user != null ? user.UserId : null;
+    }
+
+    public static void ClearStatusCache()
+    {
+        PlayerPrefs.DeleteKey(StatusCacheKey);
+    }
+
     public string FunctionName { get; set; } = DefaultFunctionName;
     public string FunctionKey { get; set; } = string.Empty;
 
@@ -48,6 +86,20 @@ public class BackendRankReward
             Message = string.Empty,
             RemainingSeconds = 0
         };
+
+        string uid = CurrentUid();
+        string dateKey = GetDateKey();
+        StatusCache cache = null;
+        try { cache = JsonUtility.FromJson<StatusCache>(PlayerPrefs.GetString(StatusCacheKey, string.Empty)); }
+        catch (Exception) { }
+        if (IsCacheUsable(cache, uid, dateKey, DateTime.UtcNow))
+        {
+            var cached = cache.status;
+            if (cached.RemainingSeconds > 0)
+                cached.RemainingSeconds = Mathf.Max(0, (int)TimeSpan.FromTicks(cache.expiresAtUtcTicks - DateTime.UtcNow.Ticks).TotalSeconds);
+            onComplete(true, cached);
+            yield break;
+        }
 
         var functions = GetFunctions();
         if (functions == null)
@@ -95,6 +147,11 @@ public class BackendRankReward
         }
 
         status.IsSuccess = true;
+        if (!status.IsClaimable && !string.IsNullOrEmpty(uid))
+        {
+            PlayerPrefs.SetString(StatusCacheKey, JsonUtility.ToJson(MakeCache(status, uid, dateKey, DateTime.UtcNow)));
+            PlayerPrefs.Save();
+        }
         onComplete(true, status);
     }
 
@@ -147,6 +204,7 @@ public class BackendRankReward
         result.RewardDate = ReadString(root, "rewardDate", "date");
         result.Message = ReadString(root, "message", "msg");
         result.IsSuccess = true;
+        ClearStatusCache();
 
         onComplete(true, result);
     }

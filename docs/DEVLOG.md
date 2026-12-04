@@ -153,3 +153,11 @@
 - **어떻게:** Terraform에서 Firehose·IAM 제거, Lambda 128MB, 로그 보관 7일, S3 IA 전환 제거, API 제한 초당 5. ingest는 요청마다 gzip JSON 파일 1개를 events/dt=날짜/ 에 저장. daily_metrics에 수동 날짜 지정 추가. 실제 요청으로 수집→S3→Athena→지표까지 확인 후 테스트 데이터 삭제. 수집 키가 든 AnalyticsConfig 에셋은 공개 저장소라 gitignore. Lambda 테스트 9/9, Unity EditMode 24/24
 - **배운 점:** 새 'aws login' 세션은 Terraform provider가 못 읽어 export-credentials로 넘겨야 한다. CLI가 덮어쓰기 확인을 물으면 비대화형 셸에서 EOF로 죽으므로 새 프로필로 로그인했다. 작은 객체는 S3 IA가 오히려 비싸다
 - **변경 파일:** `.gitignore`, `Rolling Snow/Assets/Scripts/Analytics/AnalyticsClient.cs`, `automation/daily_report.py`, `aws/analytics/README.md`, `aws/analytics/lambda/daily_metrics.py`, `aws/analytics/lambda/ingest.py`, `aws/analytics/main.tf`, `aws/analytics/tests/test_lambdas.py`, `aws/analytics/variables.tf`
+
+## 2026-12-04 11:10 — Firebase 호출 줄이기: 보상 상태 기기 저장, 랭킹 목록 5분 캐시
+- **브랜치:** `firebase/local-cache`
+- **무엇을:** 랭킹 화면을 열 때마다 부르던 DailyRankReward 상태 조회를 다음 초기화 시각까지 기기(PlayerPrefs)에 저장해 재사용. 랭킹 목록(문서 50개 읽기) 캐시를 60초에서 5분으로
+- **왜:** 감독관 지시: 비용 최소화, 최대한 로컬 정보를 쓰고 서버 역할 축소
+- **어떻게:** 받을 수 있는 상태가 아닐 때만 uid·날짜·만료시각과 함께 저장. 받기에 성공하면 저장본 삭제. 서버가 초기화 시각을 안 주면 10분만 저장. 남은 시간 표시는 저장된 만료 시각으로 다시 계산. 내 점수를 올리면 랭킹 캐시는 기존처럼 바로 무효화. 테스트 3개 추가, 27/27 통과
+- **배운 점:** 서버 상태 중 '다음 초기화까지 바뀌지 않는 값'은 클라이언트 캐시로 호출을 거의 없앨 수 있다. 반대로 받을 수 있는 상태는 캐시하면 중복 수령 위험이 있어 항상 서버에 묻는다
+- **변경 파일:** `Rolling Snow/Assets/Scripts/Backend/BackendRankReward.cs`, `Rolling Snow/Assets/Scripts/Backend/RankSubmitPolicy.cs`, `Rolling Snow/Assets/Tests/Editor/RankSubmitPolicyTests.cs`, `Rolling Snow/Assets/Tests/Editor/RankRewardCacheTests.cs`, `Rolling Snow/Assets/Tests/Editor/RankRewardCacheTests.cs.meta`
