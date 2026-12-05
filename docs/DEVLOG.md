@@ -281,3 +281,11 @@
 - **어떻게:** Google 공식 패키지에서 App Check 파일만 Assets/Firebase 구조로 복사(tvOS·Linux 제외), EDM으로 gradle 의존성 갱신, BackendManager.SetUpAppCheck. 문서 docs/ai-ops/16_APP_CHECK.md, firebase/README.md 7단계 갱신
 - **배운 점:** App Check 설정은 다른 Firebase 기능보다 먼저 해야 한다. 차단은 콘솔에서 확인된 요청 비율을 본 뒤 Firestore·Functions·엄격 규칙을 함께 켠다
 - **변경 파일:** `Rolling Snow/Assets/Plugins/Android/mainTemplate.gradle`, `Rolling Snow/Assets/Scripts/Managers/BackendManager.cs`, `Rolling Snow/ProjectSettings/AndroidResolverDependencies.xml`, `firebase/README.md`, `Rolling Snow/Assets/Firebase/Editor/AppCheckDependencies.xml`, `Rolling Snow/Assets/Firebase/Editor/AppCheckDependencies.xml.meta`, `Rolling Snow/Assets/Firebase/Editor/FirebaseAppCheck_version-13.7.0_manifest.txt`, `Rolling Snow/Assets/Firebase/Editor/FirebaseAppCheck_version-13.7.0_manifest.txt.meta`, `Rolling Snow/Assets/Firebase/Plugins/Firebase.AppCheck.dll`, `Rolling Snow/Assets/Firebase/Plugins/Firebase.AppCheck.dll.meta`, `Rolling Snow/Assets/Firebase/Plugins/iOS/Firebase.AppCheck.dll`, `Rolling Snow/Assets/Firebase/Plugins/iOS/Firebase.AppCheck.dll.meta`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppAppCheck.bundle`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppAppCheck.bundle.meta`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppAppCheck.dll` 외 6개
+
+## 2026-12-05 19:10 — 눈덩이 손맛: 통통 튀기, 꺾을 때 눌림, 충돌 흔들림·눈 조각
+- **브랜치:** `feature/snowball-juice`
+- **무엇을:** 그림 추가 없이 코드로 눈덩이 생동감 효과 3가지를 넣음
+- **왜:** 계획 3단계(주인공 생동감). 굴러가고 부딪히는 느낌이 약했음
+- **어떻게:** SnowballJuice.cs(본체 그림은 숨기고 복사본만 움직임), PlayerController.Turned 이벤트, ScoreBasedCameraFollow.Shake, Player 충돌 시 PlayCrash. 회전은 그림에 바닥 그림자가 포함돼 있어 바닥 고정 통통 튀기로 대체. PlayMode 테스트 1개. 문서 docs/ai-ops/17_SNOWBALL_JUICE.md
+- **배운 점:** 그림자가 함께 그려진 스프라이트는 회전하면 그림자도 돈다. 바닥을 기준으로 늘였다 줄이면 그림자를 지키면서 움직임을 줄 수 있다
+- **변경 파일:** `Rolling Snow/Assets/Scripts/Player.cs`, `Rolling Snow/Assets/Scripts/PlayerController.cs`, `Rolling Snow/Assets/Scripts/ScoreBasedCameraFollow.cs`, `Rolling Snow/Assets/Tests/PlayMode/GameFlowRegressionTests.cs`, `docs/ai-ops/06_GAMEPLAY_PLAN.md`, `Rolling Snow/Assets/Scripts/SnowballJuice.cs`, `Rolling Snow/Assets/Scripts/SnowballJuice.cs.meta`, `docs/ai-ops/17_SNOWBALL_JUICE.md`, `docs/ai-ops/img/crash_chunks.jpg`
