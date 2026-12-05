@@ -265,3 +265,11 @@
 - **어떻게:** PlayerSettings로 bundleVersion·bundleVersionCode 변경, docs/ai-ops/14_RELEASE_1_3_0.md 작성. 출시 빌드(AAB)는 사용자 결정으로 보류
 - **배운 점:** 서명 키 비밀번호는 저장소에 남기지 않고 빌드할 때만 입력한다
 - **변경 파일:** `Rolling Snow/ProjectSettings/ProjectSettings.asset`, `docs/ai-ops/14_RELEASE_1_3_0.md`
+
+## 2026-12-05 18:02 — 출석 시간 조작 방지: 인터넷 시간 + 시계 되돌리기 감지
+- **브랜치:** `feature/attendance-clock`
+- **무엇을:** 출석 날짜를 인터넷 시간으로 정하고, 오프라인에서 폰 시계를 되돌리면 출석을 막음
+- **왜:** 폰 날짜를 앞으로 돌리면 30일 출석 보상(스킨 포함)을 바로 다 받을 수 있었음
+- **어떻게:** TrustedClock.cs(구글 generate_204 응답 Date 헤더 + 기기 가동 시간, 마지막으로 본 시각 기록), AttendanceService·AttendanceUI 연결, TrustedClockTests 4개. 문서 docs/ai-ops/15_ATTENDANCE_CLOCK.md
+- **배운 점:** 서버 시각을 받은 뒤 기기 가동 시간으로 흘려 쓰면 폰 시계 변경과 무관해진다. 추가 비용 없이 무료 HTTP 응답 헤더로 충분
+- **변경 파일:** `Rolling Snow/Assets/Scripts/Attendance/AttendanceService.cs`, `Rolling Snow/Assets/Scripts/Attendance/AttendanceUI.cs`, `Rolling Snow/Assets/Scripts/TrustedClock.cs`, `Rolling Snow/Assets/Scripts/TrustedClock.cs.meta`, `Rolling Snow/Assets/Tests/Editor/TrustedClockTests.cs`, `Rolling Snow/Assets/Tests/Editor/TrustedClockTests.cs.meta`, `docs/ai-ops/15_ATTENDANCE_CLOCK.md`

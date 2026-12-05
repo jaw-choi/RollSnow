@@ -83,12 +83,14 @@ public class AttendanceUI : MonoBehaviour
     void OnEnable()
     {
         if (SettingsManager.Instance != null) SettingsManager.Instance.LanguageChanged += OnLanguageChanged;
+        TrustedClock.Synced += RefreshAll;
         RefreshAll();
     }
 
     void OnDisable()
     {
         if (SettingsManager.Instance != null) SettingsManager.Instance.LanguageChanged -= OnLanguageChanged;
+        TrustedClock.Synced -= RefreshAll;
     }
 
     void OnLanguageChanged(GameLanguage language) => RefreshAll();
@@ -304,7 +306,9 @@ public class AttendanceUI : MonoBehaviour
             bool korean = LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean;
             claimButtonLabel.text = canClaim
                 ? (korean ? "오늘 보상 받기" : "Claim today's gift")
-                : (korean ? "오늘 보상 받음" : "Claimed today");
+                : service.ClockRolledBack
+                    ? (korean ? "기기 시간을 확인해 주세요" : "Check your device time")
+                    : (korean ? "오늘 보상 받음" : "Claimed today");
         }
     }
 
