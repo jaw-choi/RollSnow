@@ -241,3 +241,11 @@
 - **어떻게:** Editor/AndroidTextureCompression.cs로 그림 설정(.meta) 일괄 변경, 테스트 APK를 만들어 전후 비교. 문서 docs/ai-ops/12_TEXTURE_COMPRESSION.md
 - **배운 점:** APK 용량의 대부분은 엔진·코드라 그림 압축은 용량보다 메모리에 효과가 큼. 에디터는 ASTC를 풀어 표시해 메모리 측정이 틀리게 나오므로 APK로 확인해야 함. Unity 6에는 PlayerSettings.SetDefaultTextureCompressionFormat가 없음
 - **변경 파일:** `Rolling Snow/Assets/Figma/ImageFills/0156bb5ade57278cc416da82bbe14c34fa4656da.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/28dcb67dff6eba9f69673de9c54c5633999ffaad.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/475977472c94d50bbc262a4a28976edf408d4279.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/52aa1a16b7326d71be55dcba4edfae6f48b7d13b.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/573c4522c1a8afcafd833ce373ed3a660ef27ed3.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/6020ee870cc80e14586dca667a8b3b7e45debdd6.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/670412de3fcdcd99ac656a592ce70ea59874d220.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/91c116aafc46cd6144e1e209da9c538aeea100aa.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/9b5456e9de194dfb2393c9ae3d49e9aa7da0233f.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/b1d0e7189b1f7669a98d1b666b2c8d370ace467a.png.meta`, `Rolling Snow/Assets/Figma/ImageFills/db9e6edbe55801cc57abf9727614eec39814e56d.png.meta`, `Rolling Snow/Assets/Figma/ServerRenderedImages/2153_295.png.meta`, `Rolling Snow/Assets/Figma/ServerRenderedImages/2153_311.png.meta`, `Rolling Snow/Assets/Figma/ServerRenderedImages/2154_335.png.meta`, `Rolling Snow/Assets/Materials/Achievement/1000m icon.png.meta` 외 136개
+
+## 2026-12-05 17:30 — 번역: 남은 영어 문구 한/영 처리
+- **브랜치:** `i18n/remaining-strings`
+- **무엇을:** 무적 보너스 점수, 업적 보상 팝업(골드·하트·스킨), 광고 버튼 대기 시간을 한국어/영어로. 스킨 보상은 ID 대신 이름으로 표시
+- **왜:** 한국어 설정에서도 일부 문구가 영어로, 스킨 보상은 내부 ID로 나왔음
+- **어떻게:** 기존 방식대로 LocalizedString 필드를 추가하고 LocalizationUtility.Resolve로 표시. 문서 Rolling Snow/Docs/FeedbackUIFixes.md
+- **배운 점:** TMP 기본 글꼴이 강원교육튼튼이라 새로 만드는 월드 텍스트도 한글이 깨지지 않음
+- **변경 파일:** `Rolling Snow/Assets/Scripts/PlayerInvincibility.cs`, `Rolling Snow/Assets/Scripts/UI/AchievementClaimPopupUI.cs`, `Rolling Snow/Assets/Scripts/UI/HeartRewardSample.cs`, `Rolling Snow/Docs/FeedbackUIFixes.md`

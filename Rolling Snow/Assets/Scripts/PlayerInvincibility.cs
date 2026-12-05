@@ -25,6 +25,7 @@ public class PlayerInvincibility : MonoBehaviour
     [Header("Bonus Score")]
     [SerializeField] private int bonusScore = 25;
     [SerializeField] private string bonusScoreFormat = "BONUS +{0}";
+    [SerializeField] private LocalizedString bonusScoreFormatLocalized = new LocalizedString { korean = "보너스 +{0}", english = "BONUS +{0}" };
     [SerializeField] private Color bonusScoreColor = new Color(1f, 0.85f, 0.2f, 1f);
     [SerializeField] private float bonusScoreFontSize = 3f;
     [SerializeField] private Vector3 bonusScoreOffset = new Vector3(0f, 0.6f, 0f);
@@ -409,7 +410,7 @@ public class PlayerInvincibility : MonoBehaviour
         popup.transform.position = position + bonusScoreOffset;
 
         var text = popup.AddComponent<TextMeshPro>();
-        text.text = string.Format(bonusScoreFormat, bonusScore);
+        text.text = string.Format(LocalizationUtility.Resolve(bonusScoreFormatLocalized, bonusScoreFormat), bonusScore);
         text.fontSize = bonusScoreFontSize;
         text.color = bonusScoreColor;
         text.alignment = TextAlignmentOptions.Center;

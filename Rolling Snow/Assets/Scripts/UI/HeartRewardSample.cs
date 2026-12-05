@@ -36,6 +36,7 @@ public class HeartRewardSample : MonoBehaviour
     [SerializeField] private TextMeshProUGUI heartCooldownLabel;
     [SerializeField] private TextMeshProUGUI goldCooldownLabel;
     [SerializeField] private string cooldownFormat = "{0}s";
+    [SerializeField] private LocalizedString cooldownFormatLocalized = new LocalizedString { korean = "{0}초", english = "{0}s" };
     [SerializeField] private float cooldownTickSeconds = 1f;
     [SerializeField] private bool hideCooldownLabelWhenReady = true;
 
@@ -373,7 +374,7 @@ public class HeartRewardSample : MonoBehaviour
         {
             int seconds = Mathf.CeilToInt(Mathf.Max(0f, remaining));
             bool korean=LocalizationUtility.GetCurrentLanguage()==GameLanguage.Korean;
-            label.text = ownBacking ? (korean ? $"{seconds}초 후\n다시 받기" : $"Ready in\n{seconds}s") : string.Format(cooldownFormat, seconds);
+            label.text = ownBacking ? (korean ? $"{seconds}초 후\n다시 받기" : $"Ready in\n{seconds}s") : string.Format(LocalizationUtility.Resolve(cooldownFormatLocalized, cooldownFormat), seconds);
             label.gameObject.SetActive(true);
             return;
         }
