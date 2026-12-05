@@ -50,6 +50,9 @@ public class ScreenFit : MonoBehaviour
         var destroyed = new List<RectTransform>();
         foreach (var key in OriginalPositions.Keys) if (key == null) destroyed.Add(key);
         foreach (var key in destroyed) OriginalPositions.Remove(key);
+        destroyed.Clear();
+        foreach (var key in OriginalOffsets.Keys) if (key == null) destroyed.Add(key);
+        foreach (var key in destroyed) OriginalOffsets.Remove(key);
 
         var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         foreach (var canvas in canvases)
@@ -85,6 +88,7 @@ public class ScreenFit : MonoBehaviour
         for (int i = 0; i < parent.childCount; i++)
         {
             if (!(parent.GetChild(i) is RectTransform child)) continue;
+            if (child.name.EndsWith(SafeFillSuffix)) continue;
             if (IsFullScreenContainer(child))
                 ApplySafeAreaToChildren(child, width, height, safeArea, scale);
             else
@@ -102,9 +106,23 @@ public class ScreenFit : MonoBehaviour
         return image == null || image.sprite == null;
     }
 
+    static readonly Dictionary<RectTransform, Vector4> OriginalOffsets = new Dictionary<RectTransform, Vector4>();
+
     static void ApplySafeArea(RectTransform rt, int width, int height, Rect safeArea, float scale)
     {
         if (scale <= 0f) return;
+        // 위아래로 늘어난 스크롤 목록: 제목(위)과 하단 메뉴(아래)가 노치·홈 바만큼 안으로 들어오므로 목록도 그만큼 줄인다
+        if (rt.GetComponent<ScrollRect>() != null && Mathf.Approximately(rt.anchorMin.y, 0f) && Mathf.Approximately(rt.anchorMax.y, 1f))
+        {
+            if (!OriginalOffsets.TryGetValue(rt, out var o))
+            {
+                o = new Vector4(rt.offsetMin.x, rt.offsetMin.y, rt.offsetMax.x, rt.offsetMax.y);
+                OriginalOffsets[rt] = o;
+            }
+            rt.offsetMin = new Vector2(o.x, o.y + Mathf.Max(0f, safeArea.yMin) / scale);
+            rt.offsetMax = new Vector2(o.z, o.w - Mathf.Max(0f, height - safeArea.yMax) / scale);
+            return;
+        }
         bool top = Mathf.Approximately(rt.anchorMin.y, 1f) && Mathf.Approximately(rt.anchorMax.y, 1f);
         bool bottom = Mathf.Approximately(rt.anchorMin.y, 0f) && Mathf.Approximately(rt.anchorMax.y, 0f);
         if (!top && !bottom) return;
@@ -117,5 +135,44 @@ public class ScreenFit : MonoBehaviour
         float topInset = Mathf.Max(0f, height - safeArea.yMax) / scale;
         float bottomInset = Mathf.Max(0f, safeArea.yMin) / scale;
         rt.anchoredPosition = original + new Vector2(0f, top ? -topInset : bottomInset);
+        if (top && IsWideBanner(rt)) FillAboveBanner(rt, topInset);
+    }
+
+    const string SafeFillSuffix = "_SafeFill";
+
+    // 화면보다 훨씬 넓은 위쪽 장식 그림(상점·스킨·업적·설정의 흰 하늘+눈 지붕 제목)
+    static bool IsWideBanner(RectTransform rt)
+    {
+        var parent = rt.parent as RectTransform;
+        var image = rt.GetComponent<Image>();
+        return parent != null && image != null && image.enabled && image.sprite != null && rt.rect.width > parent.rect.width * 1.5f;
+    }
+
+    // 제목 그림이 노치만큼 내려가면 그 위에 바탕(나무)이 띠처럼 보인다 → 그림 맨 위 색(흰 하늘)으로 채운다
+    static void FillAboveBanner(RectTransform banner, float topInset)
+    {
+        var parent = banner.parent;
+        var fill = parent.Find(banner.name + SafeFillSuffix) as RectTransform;
+        if (topInset <= 0.5f)
+        {
+            if (fill != null) fill.gameObject.SetActive(false);
+            return;
+        }
+        if (fill == null)
+        {
+            var go = new GameObject(banner.name + SafeFillSuffix, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            fill = (RectTransform)go.transform;
+            fill.SetParent(parent, false);
+            var image = go.GetComponent<Image>();
+            image.color = Color.white;
+            image.raycastTarget = false;
+        }
+        fill.gameObject.SetActive(true);
+        fill.anchorMin = new Vector2(0f, 1f);
+        fill.anchorMax = Vector2.one;
+        fill.pivot = new Vector2(0.5f, 1f);
+        fill.anchoredPosition = Vector2.zero;
+        fill.sizeDelta = new Vector2(0f, topInset + 40f); // 그림 위쪽 흰 부분과 겹치게 조금 더
+        fill.SetSiblingIndex(banner.GetSiblingIndex()); // 제목 바로 뒤에 그림
     }
 }
