@@ -40,3 +40,4 @@
 - AdMob 콘솔에 GDPR 동의 메시지 게시 (`13_AD_CONSENT.md`)
 - Firebase App Check에 Play Integrity 등록 (`16_APP_CHECK.md`, 차단은 출시 후)
 - 실제 폰에서 화질·메모리·동의 창 확인
+- 전체 순서: `20_PLAY_RELEASE.md`

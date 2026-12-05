@@ -305,3 +305,11 @@
 - **어떻게:** docs/ai-ops/19_IOS_LATER.md 작성, 14_RELEASE_1_3_0.md에 출시 범위와 App Check 등록 확인 항목 추가
 - **배운 점:** iOS는 번들 ID, Firebase plist, AdMob iOS 앱, DeviceCheck 키, ATT 문구, Mac 빌드가 한꺼번에 필요하다
 - **변경 파일:** `docs/ai-ops/14_RELEASE_1_3_0.md`, `docs/ai-ops/19_IOS_LATER.md`
+
+## 2026-12-05 23:19 — Play 출시 준비: 서명 AAB 빌드 스크립트와 출시 절차
+- **브랜치:** `release/play-1.3.0`
+- **무엇을:** CIBuild.BuildReleaseAab(환경 변수로 키스토어 비밀번호 받아 서명된 AAB 생성) 추가, Play 출시 체크리스트 문서 작성
+- **왜:** 1.3.0을 Google Play에 출시하려면 서명 빌드와 콘솔 작업 순서가 필요함
+- **어떻게:** 비밀번호는 RS_KEYSTORE_PASS/RS_KEY_PASS로만 받고 빌드 후 지움. 대상 API 36, IL2CPP ARM64 확인. docs/ai-ops/20_PLAY_RELEASE.md
+- **배운 점:** Firebase CLI 토큰이 만료돼 함수 배포 상태는 재로그인 후 확인해야 한다
+- **변경 파일:** `Rolling Snow/Assets/Editor/CIBuild.cs`, `docs/ai-ops/14_RELEASE_1_3_0.md`, `docs/ai-ops/README.md`, `docs/ai-ops/20_PLAY_RELEASE.md`
