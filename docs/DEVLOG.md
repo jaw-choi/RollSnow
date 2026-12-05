@@ -249,3 +249,11 @@
 - **어떻게:** 기존 방식대로 LocalizedString 필드를 추가하고 LocalizationUtility.Resolve로 표시. 문서 Rolling Snow/Docs/FeedbackUIFixes.md
 - **배운 점:** TMP 기본 글꼴이 강원교육튼튼이라 새로 만드는 월드 텍스트도 한글이 깨지지 않음
 - **변경 파일:** `Rolling Snow/Assets/Scripts/PlayerInvincibility.cs`, `Rolling Snow/Assets/Scripts/UI/AchievementClaimPopupUI.cs`, `Rolling Snow/Assets/Scripts/UI/HeartRewardSample.cs`, `Rolling Snow/Docs/FeedbackUIFixes.md`
+
+## 2026-12-05 17:43 — 광고 개인정보 동의(Google UMP)와 설정의 개인정보 옵션 버튼
+- **브랜치:** `feature/ad-consent`
+- **무엇을:** 유럽 등 동의가 필요한 지역에서 광고 전에 동의 창을 띄우고, 설정 화면에 개인정보 옵션 버튼을 추가
+- **왜:** 맞춤 광고 동의는 법·AdMob 정책상 필수인데 동의 확인 없이 광고 SDK를 바로 시작하고 있었음
+- **어떻게:** AdConsent.cs(UMP 동의 확인 후 MobileAds.Initialize), RewardedAdProvider 초기화 순서 변경, 설정 화면에서 조작 안내 버튼을 복제해 나란히 배치, LocalizedText.SetText로 문구 한/영 전환. 문서 docs/ai-ops/13_AD_CONSENT.md
+- **배운 점:** UMP는 광고 SDK에 포함돼 추가 패키지가 필요 없지만, 실제 동의 창은 AdMob 콘솔에서 메시지를 게시해야 뜬다. 설정 화면은 빈자리가 없어 버튼 줄을 반으로 나눴다
+- **변경 파일:** `Rolling Snow/Assets/Scripts/Localization/LocalizedText.cs`, `Rolling Snow/Assets/Scripts/RewardedAdProvider.cs`, `Rolling Snow/Assets/Scripts/AdConsent.cs`, `Rolling Snow/Assets/Scripts/AdConsent.cs.meta`, `docs/ai-ops/13_AD_CONSENT.md`, `docs/ai-ops/img/privacy_button.jpg`
