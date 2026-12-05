@@ -125,6 +125,25 @@ public class ScrollAndTutorialTests
 
 public class BackgroundEdgeCapture
 {
+    bool hadTutorial;
+    int savedTutorial;
+
+    [SetUp]
+    public void RememberTutorialProgress()
+    {
+        hadTutorial = PlayerPrefs.HasKey("Tutorial.TapToTurn.Done");
+        savedTutorial = PlayerPrefs.GetInt("Tutorial.TapToTurn.Done", 0);
+    }
+
+    [TearDown]
+    public void RestoreTutorialProgress()
+    {
+        if (hadTutorial) PlayerPrefs.SetInt("Tutorial.TapToTurn.Done", savedTutorial);
+        else PlayerPrefs.DeleteKey("Tutorial.TapToTurn.Done");
+        PlayerPrefs.Save();
+        Time.timeScale = 1f;
+    }
+
     // 넓은 화면(폴드 내부 1812x2176)으로 게임 카메라를 찍어 배경 가장자리 처리를 눈으로 확인한다.
     [UnityTest]
     public IEnumerator Capture_GameScene_WideScreen()

@@ -4,6 +4,7 @@ using UnityEngine.SceneManagement;
 
 public class Player : MonoBehaviour
 {
+    public bool LastFailureWasBoundary { get; private set; }
     [Tooltip("Growth rate in scale units per second")]
     public float growthRate = 0.02f;
     [Tooltip("Maximum uniform scale")]
@@ -50,6 +51,9 @@ public class Player : MonoBehaviour
     bool isDying = false;
     Coroutine deathRoutine;
     Animator activeDeathAnimator;
+    AnimatorUpdateMode deathAnimatorPreviousUpdateMode;
+    AnimatorCullingMode deathAnimatorPreviousCullingMode;
+    bool deathAnimatorModeChanged;
     Animator defaultDeathEffectAnimator;
 
     void Awake()
@@ -124,18 +128,19 @@ public class Player : MonoBehaviour
                     Vector2 boundaryMin = Vector2.zero;
                     Vector2 boundaryMax = Vector2.one;
                     Debug.Log($"GAME OVER: left screen (CamPos={camPos}, PlayerPos={transform.position}, Viewport={vp}, BoundsMin={boundaryMin}, BoundsMax={boundaryMax})");
-                    TriggerGameOver();
+                    TriggerBoundaryGameOver();
                 }
             }
         }
 
         var controller = GetController();
         if (controller != null && controller.HasBoundaryClamp && (invincibility == null || !invincibility.IsInvincible))
-            TriggerGameOver();
+            TriggerBoundaryGameOver();
     }
 
     public void ResetPlayerData()
     {
+        LastFailureWasBoundary = false;
         baseScale = initialBaseScale;
         externalScaleMultiplier = 1f;
         ApplyScale();
@@ -228,7 +233,7 @@ public class Player : MonoBehaviour
             return;
         }
 
-        TriggerGameOver();
+        TriggerBoundaryGameOver();
     }
 
     void HandleBoundaryExit(Component other)
@@ -294,10 +299,14 @@ public class Player : MonoBehaviour
         return true;
     }
 
-    void TriggerGameOver()
+    void TriggerGameOver() => StartGameOver(false);
+    void TriggerBoundaryGameOver() => StartGameOver(true);
+
+    void StartGameOver(bool boundary)
     {
         if (isDying)
             return;
+        LastFailureWasBoundary = boundary;
 
         if (deathRoutine != null)
         {
@@ -322,6 +331,11 @@ public class Player : MonoBehaviour
 
         if (animatorToUse != null)
         {
+            deathAnimatorPreviousUpdateMode = animatorToUse.updateMode;
+            deathAnimatorPreviousCullingMode = animatorToUse.cullingMode;
+            deathAnimatorModeChanged = true;
+            animatorToUse.updateMode = AnimatorUpdateMode.UnscaledTime;
+            animatorToUse.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             bool played = false;
             if (!string.IsNullOrEmpty(deathStateName))
             {
@@ -335,6 +349,7 @@ public class Player : MonoBehaviour
 
             if (!played && !string.IsNullOrEmpty(deathTriggerName))
                 animatorToUse.SetTrigger(deathTriggerName);
+            animatorToUse.Update(0f);
         }
 
         deathRoutine = StartCoroutine(DeathSequence());
@@ -467,19 +482,14 @@ public class Player : MonoBehaviour
 
     IEnumerator DeathSequence()
     {
+        yield return null;
         float waitTime = Mathf.Max(0f, deathAnimationSeconds);
-        if (waitTime > 0f)
+        if (activeDeathAnimator != null && activeDeathAnimator.runtimeAnimatorController != null)
         {
-            float elapsed = 0f;
-            float logInterval = Mathf.Max(0.01f, deathAnimationLogInterval);
-            while (elapsed < waitTime)
-            {
-                LogDeathAnimationProgress(elapsed, waitTime);
-                float step = Mathf.Min(logInterval, waitTime - elapsed);
-                yield return new WaitForSecondsRealtime(step);
-                elapsed += step;
-            }
+            var state = activeDeathAnimator.GetCurrentAnimatorStateInfo(0);
+            waitTime = Mathf.Max(waitTime, state.length / Mathf.Max(0.01f, activeDeathAnimator.speed));
         }
+        if (waitTime > 0f) yield return new WaitForSecondsRealtime(waitTime);
 
         if (GameManager.Instance != null)
             GameManager.Instance.GameOver();
@@ -510,6 +520,13 @@ public class Player : MonoBehaviour
         }
 
         isDying = false;
+
+        if (deathAnimatorModeChanged && activeDeathAnimator != null)
+        {
+            activeDeathAnimator.updateMode = deathAnimatorPreviousUpdateMode;
+            activeDeathAnimator.cullingMode = deathAnimatorPreviousCullingMode;
+        }
+        deathAnimatorModeChanged = false;
 
         ResetAnimator(deathAnimator);
         if (deathEffectAnimator != deathAnimator)

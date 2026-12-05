@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -94,6 +94,22 @@ public class GameManager : MonoBehaviour
         public int BonusScore;
     }
 
+    // Directly opening the game scene in the Editor must work without visiting the logo scene.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void BootstrapGameScene()
+    {
+        SceneManager.sceneLoaded -= EnsureGameSceneManager;
+        SceneManager.sceneLoaded += EnsureGameSceneManager;
+        EnsureGameSceneManager(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+    }
+
+    static void EnsureGameSceneManager(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name != "04_GameScene" || Instance != null) return;
+        if (FindAnyObjectByType<GameManager>() == null)
+            new GameObject("GameManager").AddComponent<GameManager>();
+    }
+
     void Awake()
     {
         if (Instance == null)
@@ -158,6 +174,7 @@ public class GameManager : MonoBehaviour
         if (IsGameOver) return;
 
         isGameplayActive = false;
+        Time.timeScale = 0f;
     }
 
     public void PlayGameOverEffects()
@@ -310,7 +327,7 @@ public class GameManager : MonoBehaviour
             ResetCameraState();
             StartNewSession();
             isGameplayActive = true;
-            AudioManager.instance.PlayBGM(true);
+            AudioManager.instance?.PlayBGM(true);
             score = 0f;
             UpdateScoreLabel(score);
         }

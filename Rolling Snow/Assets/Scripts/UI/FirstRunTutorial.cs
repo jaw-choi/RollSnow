@@ -29,9 +29,12 @@ public class FirstRunTutorial : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Bootstrap()
     {
-        SceneManager.sceneLoaded += (scene, _) => TryShow(scene);
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        SceneManager.sceneLoaded += HandleSceneLoaded;
         TryShow(SceneManager.GetActiveScene());
     }
+
+    static void HandleSceneLoaded(Scene scene, LoadSceneMode mode) => TryShow(scene);
 
     public static void ResetForTesting()
     {
@@ -69,7 +72,7 @@ public class FirstRunTutorial : MonoBehaviour
         group.alpha = 0f;
 
         var dim = NewChild<Image>("Dim");
-        dim.color = new Color(0.05f, 0.1f, 0.18f, 0.55f);
+        dim.color = new Color(0.05f, 0.1f, 0.18f, 0.72f);
         var dimRect = dim.rectTransform;
         dimRect.anchorMin = Vector2.zero;
         dimRect.anchorMax = Vector2.one;
@@ -83,16 +86,25 @@ public class FirstRunTutorial : MonoBehaviour
         frameRect.sizeDelta = new Vector2(620f, 620f);
         frameRect.anchoredPosition = new Vector2(0f, 120f);
 
+        var messageBacking = NewChild<Image>("MessageBacking");
+        UIRoundedStyle.Apply(messageBacking);
+        messageBacking.color = new Color32(89, 50, 26, 255);
+        messageBacking.raycastTarget = false;
+        messageBacking.rectTransform.sizeDelta = new Vector2(980f, 300f);
+        messageBacking.rectTransform.anchoredPosition = new Vector2(0f, -330f);
+
         var label = NewChild<TextMeshProUGUI>("Message");
         if (config.font != null) label.font = config.font;
-        label.text = LocalizationUtility.Resolve(config.message, "Tap to change direction!");
+        label.text = LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean
+            ? "화면 어디든 탭하면 좌우 방향이 바뀌어요!\n나무 · 바위 · 가장자리를 피하세요\n탭해서 시작하세요"
+            : "Tap anywhere to switch direction!\nAvoid trees, rocks and the edges\nTap to start";
         label.alignment = TextAlignmentOptions.Center;
-        label.fontSize = 64f;
+        label.fontSize = 48f;
         label.color = Color.white;
-        label.outlineWidth = 0.2f;
+        label.outlineWidth = 0.08f;
         label.outlineColor = new Color32(107, 62, 30, 255);
         label.raycastTarget = false;
-        label.rectTransform.sizeDelta = new Vector2(960f, 260f);
+        label.rectTransform.sizeDelta = new Vector2(900f, 250f);
         label.rectTransform.anchoredPosition = new Vector2(0f, -330f);
 
         ScreenFit.ApplyAll(Screen.width, Screen.height, Screen.safeArea);
