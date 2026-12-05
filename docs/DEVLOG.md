@@ -297,3 +297,11 @@
 - **어떻게:** MapPlanner.cs(순수 로직), WorldScroller는 화면을 채울 만큼만 구간을 깔고 나머지는 끔, 구간 놓을 때 난수 상태 고정으로 아이템도 동일, MapPlannerTests 8개(시드 1,000개). 문서 docs/ai-ops/18_MAP_PLANNER.md
 - **배운 점:** 모두 같은 맵을 보장하려면 순서뿐 아니라 '몇 개를 깔지'도 카메라 위치와 무관해야 한다. 실제 반복 구간은 4개였다
 - **변경 파일:** `Rolling Snow/Assets/Scripts/WorldScroller.cs`, `docs/ai-ops/06_GAMEPLAY_PLAN.md`, `Rolling Snow/Assets/Scripts/MapPlanner.cs`, `Rolling Snow/Assets/Scripts/MapPlanner.cs.meta`, `Rolling Snow/Assets/Tests/Editor/MapPlannerTests.cs`, `Rolling Snow/Assets/Tests/Editor/MapPlannerTests.cs.meta`, `docs/ai-ops/18_MAP_PLANNER.md`
+
+## 2026-12-05 20:35 — 출시 범위: Android만, iOS 준비물 정리
+- **브랜치:** `docs/ios-later`
+- **무엇을:** 1.3.0은 Android만 출시하기로 하고, iOS 출시에 필요한 준비물과 순서를 문서로 남김
+- **왜:** iOS 번들 ID가 비어 있고 Firebase iOS 설정 파일이 없으며 빌드에 Mac이 필요함
+- **어떻게:** docs/ai-ops/19_IOS_LATER.md 작성, 14_RELEASE_1_3_0.md에 출시 범위와 App Check 등록 확인 항목 추가
+- **배운 점:** iOS는 번들 ID, Firebase plist, AdMob iOS 앱, DeviceCheck 키, ATT 문구, Mac 빌드가 한꺼번에 필요하다
+- **변경 파일:** `docs/ai-ops/14_RELEASE_1_3_0.md`, `docs/ai-ops/19_IOS_LATER.md`
