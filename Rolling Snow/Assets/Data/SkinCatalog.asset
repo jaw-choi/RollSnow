@@ -19,17 +19,70 @@ MonoBehaviour:
   skins:
   - id: defaultSkinId
     displayName: defaultSkinId
+    previewName:
+      korean: "\uB208\uB369\uC774"
+      english: Snowball
+    description:
+      korean: "\uC124\uC0B0\uC5D0\uC11C \uD0DC\uC5B4\uB09C \uB208\uB369\uC774\uC608\uC694.\n\uCEE4\uB2E4\uB780
+        \uB208\uB369\uC774\uAC00 \uB418\uB294 \uAFC8\uC744 \uD5A5\uD574\n\uC624\uB298\uB3C4
+        \uD798\uCC28\uAC8C \uAD74\uB7EC\uAC00\uC694!"
+      english: 'Born on a snowy mountain,
+
+        this little snowball dreams big.
+
+        Keep
+        rolling toward that dream!'
     rarity: 0
     sprite: {fileID: 3286163911610860551, guid: b20f62714df9e5a46b8ba5e28908e49e, type: 3}
   - id: honey
     displayName: honey
+    previewName:
+      korean: "\uBC8C\uAFC0 \uB208\uB369\uC774"
+      english: Honey Snowball
+    description:
+      korean: "\uB2EC\uCF64\uD55C \uBC8C\uAFC0 \uD5A5\uC744 \uB530\uB77C \uBC8C\uB4E4\uC774
+        \uBAA8\uC5EC\uC694.\n\uBC8C\uB4E4\uC744 \uD53C\uD574 \uC124\uC0B0\uC744 \uAD74\uB7EC
+        \uB0B4\uB824\uAC00\uC694.\n\uB118\uC5B4\uC9C0\uBA74 \uBB3C\uB9B4\uC9C0\uB3C4
+        \uBAB0\uB77C\uC694!"
+      english: 'Sweet honey attracts busy bees.
+
+        Roll downhill to escape
+        them.
+
+        Try not to tumble on the way!'
     rarity: 0
     sprite: {fileID: 3286163911610860551, guid: 38564c25fc407a2469e4a00761ea891d, type: 3}
   - id: blacksesame
     displayName: blacksesame
+    previewName:
+      korean: "\uD751\uC784\uC790 \uB208\uB369\uC774"
+      english: Black Sesame Snowball
+    description:
+      korean: "\uC870\uC6A9\uD55C \uC124\uC0B0\uC5D0\uC11C \uD0DC\uC5B4\uB09C \uB208\uB369\uC774\uC608\uC694.\n\uAE4A\uACE0
+        \uACE0\uC18C\uD55C \uD5A5\uC744 \uD488\uACE0, \uC11C\uB450\uB974\uC9C0 \uC54A\uACE0\n\uC790\uAE30\uB9CC\uC758
+        \uAE38\uC744 \uAD74\uB7EC\uAC00\uC694!"
+      english: 'From a quiet snowy mountain,
+
+        with a warm, nutty scent.
+
+        Roll
+        at your own gentle pace!'
     rarity: 0
     sprite: {fileID: 3286163911610860551, guid: 1471ab57be4f4c64e84df590b5d36d98, type: 3}
   - id: mintchocolate
     displayName: mintchocolate
+    previewName:
+      korean: "\uBBFC\uD2B8\uCD08\uCF54 \uB208\uB369\uC774"
+      english: Mint Chocolate Snowball
+    description:
+      korean: "\uC2DC\uC6D0\uD55C \uBC14\uB78C\uACFC \uCD08\uCF54 \uD5A5\uC744 \uD488\uC5C8\uC5B4\uC694.\n\uC0C1\uCF8C\uD55C
+        \uAE30\uBD84\uC73C\uB85C \uC124\uC0B0\uC744 \uB0B4\uB824\uAC00\uBA70\n\uC7A5\uC560\uBB3C\uC744
+        \uD798\uCC28\uAC8C \uD5E4\uCCD0 \uB098\uAC00\uC694!"
+      english: 'Cool mountain air and chocolate.
+
+        A refreshing downhill adventure!
+
+        Roll
+        past every obstacle!'
     rarity: 0
     sprite: {fileID: 3286163911610860551, guid: 75d775a62c113e243b20cce84ffec242, type: 3}

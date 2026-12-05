@@ -46,6 +46,9 @@ public class SettingsUI : MonoBehaviour
     void OnEnable()
     {
         var sm = SettingsManager.Instance;
+        // The settings scene can also be opened directly in the Editor.
+        if (sm == null)
+            return;
         if (musicSlider != null)
             musicSlider.SetValueWithoutNotify(sm.Music);
         if (sfxSlider != null)

@@ -1280,7 +1280,15 @@ public class RandomRewardButton : MonoBehaviour
             noGoldRoot.SetActive(show);
 
         if (show && noGoldLabel != null)
-            noGoldLabel.text = LocalizationUtility.Resolve(noGoldMessageLocalized, noGoldMessage);
+        {
+            int balance = GoldSystem.GetOrCreate().GetGold();
+            int missing = Mathf.Max(0, goldCost - balance);
+            string format = LocalizationUtility.Resolve(noGoldMessageLocalized, noGoldMessage);
+            if (!format.Contains("{0}"))
+                format = LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean
+                    ? "골드가 {0}G 부족해요" : "You need {0}G more";
+            noGoldLabel.text = string.Format(format, missing);
+        }
     }
 
     IEnumerator AnimateNoGoldMessage()

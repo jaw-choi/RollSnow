@@ -14,7 +14,7 @@ public class AnalyticsClientTests
     [Test]
     public void Track_IsNoOp_WhenNotConfigured()
     {
-        Assert.IsNull(AnalyticsClient.Instance);
+        Assert.IsTrue(AnalyticsClient.Instance == null); // 플레이 모드 직후 남는 파괴된 객체(Unity의 가짜 null)도 null로 본다
         Assert.DoesNotThrow(() => AnalyticsClient.Track("run_end", "score", 1));
     }
 }
