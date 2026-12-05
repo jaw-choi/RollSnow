@@ -273,3 +273,11 @@
 - **어떻게:** TrustedClock.cs(구글 generate_204 응답 Date 헤더 + 기기 가동 시간, 마지막으로 본 시각 기록), AttendanceService·AttendanceUI 연결, TrustedClockTests 4개. 문서 docs/ai-ops/15_ATTENDANCE_CLOCK.md
 - **배운 점:** 서버 시각을 받은 뒤 기기 가동 시간으로 흘려 쓰면 폰 시계 변경과 무관해진다. 추가 비용 없이 무료 HTTP 응답 헤더로 충분
 - **변경 파일:** `Rolling Snow/Assets/Scripts/Attendance/AttendanceService.cs`, `Rolling Snow/Assets/Scripts/Attendance/AttendanceUI.cs`, `Rolling Snow/Assets/Scripts/TrustedClock.cs`, `Rolling Snow/Assets/Scripts/TrustedClock.cs.meta`, `Rolling Snow/Assets/Tests/Editor/TrustedClockTests.cs`, `Rolling Snow/Assets/Tests/Editor/TrustedClockTests.cs.meta`, `docs/ai-ops/15_ATTENDANCE_CLOCK.md`
+
+## 2026-12-05 18:30 — App Check 준비: SDK 추가와 정품 앱 토큰 (차단은 나중에)
+- **브랜치:** `feature/app-check`
+- **무엇을:** Firebase App Check SDK 13.7.0을 넣고 Android는 Play Integrity, iOS는 DeviceCheck로 토큰을 붙임. 서버 차단은 아직 끔
+- **왜:** 조작된 앱이나 스크립트가 랭킹·보상 서버 요청을 보내지 못하게 하려는 준비. 구버전(1.2.1)이 토큰이 없어 지금 차단하면 랭킹이 깨지므로 단계적으로 진행
+- **어떻게:** Google 공식 패키지에서 App Check 파일만 Assets/Firebase 구조로 복사(tvOS·Linux 제외), EDM으로 gradle 의존성 갱신, BackendManager.SetUpAppCheck. 문서 docs/ai-ops/16_APP_CHECK.md, firebase/README.md 7단계 갱신
+- **배운 점:** App Check 설정은 다른 Firebase 기능보다 먼저 해야 한다. 차단은 콘솔에서 확인된 요청 비율을 본 뒤 Firestore·Functions·엄격 규칙을 함께 켠다
+- **변경 파일:** `Rolling Snow/Assets/Plugins/Android/mainTemplate.gradle`, `Rolling Snow/Assets/Scripts/Managers/BackendManager.cs`, `Rolling Snow/ProjectSettings/AndroidResolverDependencies.xml`, `firebase/README.md`, `Rolling Snow/Assets/Firebase/Editor/AppCheckDependencies.xml`, `Rolling Snow/Assets/Firebase/Editor/AppCheckDependencies.xml.meta`, `Rolling Snow/Assets/Firebase/Editor/FirebaseAppCheck_version-13.7.0_manifest.txt`, `Rolling Snow/Assets/Firebase/Editor/FirebaseAppCheck_version-13.7.0_manifest.txt.meta`, `Rolling Snow/Assets/Firebase/Plugins/Firebase.AppCheck.dll`, `Rolling Snow/Assets/Firebase/Plugins/Firebase.AppCheck.dll.meta`, `Rolling Snow/Assets/Firebase/Plugins/iOS/Firebase.AppCheck.dll`, `Rolling Snow/Assets/Firebase/Plugins/iOS/Firebase.AppCheck.dll.meta`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppAppCheck.bundle`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppAppCheck.bundle.meta`, `Rolling Snow/Assets/Firebase/Plugins/x86_64/FirebaseCppAppCheck.dll` 외 6개

@@ -33,7 +33,7 @@ RULES_FILE=firestore.strict.rules rules-test/node_modules/.bin/firebase emulator
 4. **함수 배포:** `firebase deploy --only functions:rollsnow-ai-ops` (Blaze 요금제 필요). 기존 `DailyRankReward`는 삭제되지 않습니다.
 5. **앱 업데이트:** `BackendRank.UseSubmitScoreFunction = true`로 바꾼 버전을 출시합니다.
 6. **최종 규칙 배포:** 새 버전이 대부분의 유저에게 퍼지면 `firebase.json`의 `rules`를 `firestore.strict.rules`로 바꿔 배포합니다.
-7. **App Check:** 콘솔에서 Play Integrity(Android)와 App Attest(iOS)를 등록하고, 앱에 App Check SDK를 추가한 뒤 `functions/.env`에 `ENFORCE_APP_CHECK=true`를 넣고 함수를 다시 배포합니다.
+7. **App Check:** 앱에는 SDK를 넣었습니다(1.3.0, 차단 전). 콘솔 등록과 차단 켜는 순서는 [App Check 준비](../docs/ai-ops/16_APP_CHECK.md)를 따릅니다.
 
 ## 앱 쪽에서 함께 바뀐 것
 

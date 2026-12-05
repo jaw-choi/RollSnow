@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 using Firebase;
+using Firebase.AppCheck;
 using Firebase.Auth;
 using Firebase.Firestore;
 using Firebase.Functions;
@@ -157,9 +158,27 @@ public class BackendManager : MonoBehaviour
         isHookedToGameManager = false;
     }
 
+    static bool appCheckSet;
+
+    // App Check: 정품 앱에서 온 요청이라는 토큰을 Firebase 요청에 붙인다. 다른 Firebase 기능보다 먼저 설정해야 한다.
+    // 아직 서버에서 차단하지는 않는다(콘솔에서 요청 비율을 본 뒤 켬, docs/ai-ops/16_APP_CHECK.md).
+    static void SetUpAppCheck()
+    {
+        if (appCheckSet) return;
+        appCheckSet = true;
+#if UNITY_EDITOR
+        FirebaseAppCheck.SetAppCheckProviderFactory(DebugAppCheckProviderFactory.Instance);
+#elif UNITY_ANDROID
+        FirebaseAppCheck.SetAppCheckProviderFactory(PlayIntegrityProviderFactory.Instance);
+#elif UNITY_IOS
+        FirebaseAppCheck.SetAppCheckProviderFactory(DeviceCheckProviderFactory.Instance); // 별도 권한 설정이 필요 없는 방식
+#endif
+    }
+
     public IEnumerator InitializeAndLogin()
     {
         Log($"{LogTag} InitializeAndLogin begin.");
+        SetUpAppCheck();
         var dependencyTask = FirebaseApp.CheckAndFixDependenciesAsync();
         yield return new WaitUntil(() => dependencyTask.IsCompleted);
 
