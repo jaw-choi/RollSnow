@@ -4,6 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Keeps a stack of vertical segments and reuses the one at the very top by
 /// teleporting it to the very bottom whenever the follow camera catches up.
+/// 구간 순서는 MapPlanner가 한국 날짜 시드로 정한다(그날은 모두 같은 맵, 바퀴마다 다시 섞음, 첫 바퀴는 쉬운 구간부터).
+/// 화면을 채울 만큼만 구간을 깔고 나머지는 꺼 둔다(그래야 지나간 구간 대신 아무 구간이나 다음에 놓을 수 있다).
 /// </summary>
 public class WorldScroller : MonoBehaviour
 {
@@ -13,13 +15,22 @@ public class WorldScroller : MonoBehaviour
 
     [Header("Segments")]
     [SerializeField] private List<Transform> segments = new List<Transform>();
-    [SerializeField] private bool randomizeOrderOnStart = true;
     [SerializeField] private float firstSegmentTopX = 0f;
     [SerializeField] private float firstSegmentTopY = 0f;
     [SerializeField] private float cameraPassThreshold = 0.25f;
     [SerializeField] private float segmentOverlap = 0.1f;
 
-    readonly List<SegmentInfo> orderedSegments = new List<SegmentInfo>();
+    readonly List<SegmentInfo> orderedSegments = new List<SegmentInfo>(); // 지금 깔려 있는 구간(위 → 아래)
+    readonly List<SegmentInfo> allSegments = new List<SegmentInfo>();
+    MapPlanner planner;
+    int mapSeed;
+    int activeLimit;
+    int placedCount;
+
+    public int MapSeed => mapSeed;
+    public int PlacedCount => placedCount;
+    // 지금까지 놓은 구간 이름 순서(테스트·확인용)
+    public readonly List<string> PlacedNames = new List<string>();
 
     void Awake()
     {
@@ -42,12 +53,14 @@ public class WorldScroller : MonoBehaviour
         float segmentBottom = leadingSegment.GetWorldBottomY();
 
         if (cameraTop <= segmentBottom - cameraPassThreshold)
-            MoveLeadingSegmentToTail();
+            ParkPassedSegment();
+        FillTail();
     }
 
     void BuildSegmentList()
     {
         orderedSegments.Clear();
+        allSegments.Clear();
 
         if (segments.Count == 0 && segmentsParent != null)
         {
@@ -64,57 +77,83 @@ public class WorldScroller : MonoBehaviour
             var info = new SegmentInfo(segment);
             info.CacheBounds();
             info.CacheResettable();
-            orderedSegments.Add(info);
+            allSegments.Add(info);
         }
     }
 
     public void ResetWorld()
     {
+        // 꺼 둔 구간은 크기를 잴 수 없으므로 모두 켠 뒤에 잰다
+        foreach (var segment in segments)
+            if (segment != null) segment.gameObject.SetActive(true);
         BuildSegmentList();
-        if (orderedSegments.Count == 0)
+        if (allSegments.Count == 0)
         {
             Debug.LogWarning($"{nameof(WorldScroller)} disabled: no segments found.", this);
             enabled = false;
             return;
         }
 
-        if (randomizeOrderOnStart)
-        {
-            Shuffle(orderedSegments);
-        }
+        var difficulty = new int[allSegments.Count];
+        for (int i = 0; i < allSegments.Count; i++)
+            difficulty[i] = allSegments[i].CountObstacles();
+        mapSeed = MapPlanner.DailySeed(AttendanceService.GetKstNow()); // 인터넷 시간 기준 한국 날짜
+        planner = new MapPlanner(difficulty, mapSeed);
+        placedCount = 0;
+        PlacedNames.Clear();
 
-        ArrangeSegmentsFromOrigin();
+        // 항상 같은 개수만 깔아 둔다: 화면 높이를 가장 짧은 구간으로 채우는 수 + 1.
+        // 카메라 위치와 상관없이 정해지므로, 같은 날이면 누구나 같은 순서가 된다.
+        float minHeight = float.MaxValue;
+        foreach (var info in allSegments)
+            minHeight = Mathf.Min(minHeight, info.GetHeight());
+        activeLimit = Mathf.Clamp(Mathf.CeilToInt(GetCameraHalfHeight() * 2f / minHeight) + 1, 1, allSegments.Count);
+
+        foreach (var info in allSegments)
+            info.transform.gameObject.SetActive(false);
+        FillTail();
     }
 
-    void ArrangeSegmentsFromOrigin()
+    // 깔린 구간이 정해진 개수가 될 때까지 아래에 이어 붙인다(이미 깔린 구간은 고르지 않음)
+    void FillTail()
     {
-        float currentTop = firstSegmentTopY;
-        float currentTopX = firstSegmentTopX;
-        foreach (var info in orderedSegments)
+        if (planner == null)
+            return;
+
+        while (orderedSegments.Count < activeLimit)
         {
-            info.MoveTopTo(currentTop);
-            info.AlignX(currentTopX);
+            int index = planner.Next(i => !orderedSegments.Contains(allSegments[i]));
+            if (index < 0)
+                break;
+
+            var info = allSegments[index];
+            float top = orderedSegments.Count > 0
+                ? orderedSegments[orderedSegments.Count - 1].GetWorldBottomY() + segmentOverlap
+                : firstSegmentTopY;
+
+            // 아이템 종류도 그날은 모두 같게: 놓는 순서마다 정해진 난수 상태로 초기화
+            var previousRandom = Random.state;
+            Random.InitState(unchecked(mapSeed * 31 + placedCount));
+            info.transform.gameObject.SetActive(true);
+            info.MoveTopTo(top);
+            info.AlignX(firstSegmentTopX);
             info.ResetContents();
-            currentTop = info.GetWorldBottomY() + segmentOverlap;
+            Random.state = previousRandom;
+
+            orderedSegments.Add(info);
+            PlacedNames.Add(info.transform.name);
+            placedCount++;
         }
     }
 
-    void MoveLeadingSegmentToTail()
+    void ParkPassedSegment()
     {
         if (orderedSegments.Count == 0)
             return;
 
         var passedSegment = orderedSegments[0];
         orderedSegments.RemoveAt(0);
-
-        float anchorTop = orderedSegments.Count > 0
-            ? orderedSegments[orderedSegments.Count - 1].GetWorldBottomY() + segmentOverlap
-            : passedSegment.GetWorldBottomY() - passedSegment.GetHeight();
-
-        passedSegment.MoveTopTo(anchorTop);
-        passedSegment.AlignX(firstSegmentTopX);
-        passedSegment.ResetContents();
-        orderedSegments.Add(passedSegment);
+        passedSegment.transform.gameObject.SetActive(false);
     }
 
     public bool TryGetSegmentHorizontalBounds(float sampleY, out float minX, out float maxX)
@@ -182,15 +221,6 @@ public class WorldScroller : MonoBehaviour
 
         float halfAngle = followCamera.fieldOfView * 0.5f * Mathf.Deg2Rad;
         return Mathf.Max(0.01f, Mathf.Tan(halfAngle) * distance);
-    }
-
-    static void Shuffle<T>(IList<T> list)
-    {
-        for (int i = list.Count - 1; i > 0; --i)
-        {
-            int swapIndex = Random.Range(0, i + 1);
-            (list[i], list[swapIndex]) = (list[swapIndex], list[i]);
-        }
     }
 
     class SegmentInfo
@@ -275,6 +305,14 @@ public class WorldScroller : MonoBehaviour
                 CacheBounds();
 
             return Mathf.Max(0.01f, cachedHeight);
+        }
+
+        public int CountObstacles()
+        {
+            int count = 0;
+            foreach (var child in transform.GetComponentsInChildren<Transform>(true))
+                if (child != transform && child.CompareTag("Obstacle")) count++;
+            return count;
         }
 
         public void CacheResettable()
