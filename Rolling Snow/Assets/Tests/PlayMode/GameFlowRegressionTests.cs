@@ -100,6 +100,19 @@ public class GameFlowRegressionTests
         Assert.AreEqual(0f, Time.timeScale);
         yield return new WaitForSecondsRealtime(1.7f);
         Assert.IsTrue(panel.gameObject.activeInHierarchy);
+
+        // 결과창 정돈(2026-12-06): 위 점수 표시는 숨기고, 하트·실패 안내는 나무판 아래 한 판에, 버튼 밖으로 삐져나온 이름표 없음
+        Assert.IsNull(GameObject.Find("ScoreUI"), "Score HUD must hide while the result panel is shown");
+        var panelRect = (RectTransform)panel.transform;
+        var status = (RectTransform)panelRect.Find("RetryStatusBacking");
+        Assert.IsNotNull(status);
+        var corners = new Vector3[4];
+        panelRect.GetWorldCorners(corners);
+        float panelBottom = corners[0].y;
+        status.GetWorldCorners(corners);
+        Assert.LessOrEqual(corners[1].y, panelBottom + 0.5f, "Heart status must sit below the wooden panel, not across it");
+        Assert.IsNull(panelRect.Find("Horizontal Layout/RestartButton/ActionLabel"), "Button labels hanging out of the panel were removed");
+
         panel.SendMessage("OnMainMenu");
         yield return null;
         Assert.AreEqual("01_MainMenu", SceneManager.GetActiveScene().name);

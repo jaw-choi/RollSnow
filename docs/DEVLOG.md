@@ -345,3 +345,11 @@
 - **어떻게:** 01_MainMenu 씬 수정. 원래 글자는 홈 배경 묶음 안이라 팝업 뒤에 그려짐. 1080x1920·1080x2400·1170x2532·1440x2560 캡처로 확인. 문서 20_UI_FIXES_1206.md 5절
 - **배운 점:** 새 안내를 덧붙일 땐 그리는 순서(형제 순서)가 팝업보다 앞인지 확인할 것
 - **변경 파일:** `Rolling Snow/Assets/Scenes/01_MainMenu.unity`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/home_tap_to_start.jpg`
+
+## 2026-12-06 02:55 — 결과 화면 정돈: 삐져나온 이름표·겹친 안내 정리, 나타나는 효과
+- **브랜치:** `fix/result-panel`
+- **무엇을:** 버튼 이름표 제거, 실패 힌트·남은 하트를 나무판 아래 한 판으로, 결과 중 상단 점수 표시 숨김, 0.3초 팝인
+- **왜:** 결과창 요소가 나무판 밖으로 삐져나오고 글자가 배경·제목과 겹쳐 안 보였음
+- **어떻게:** 04_GameScene 결과창 씬 수정, ResultPanelUI에 PlayPopIn·SetHudHidden 추가, GameFlowRegressionTests 검사 추가. 문서 20_UI_FIXES_1206.md 6절
+- **배운 점:** 덧붙이는 안내는 기존 그림의 빈 공간을 먼저 재고 배치. 공간이 없으면 판 밖에 별도 판으로
+- **변경 파일:** `Rolling Snow/Assets/Scenes/04_GameScene.unity`, `Rolling Snow/Assets/Scripts/UI/ResultPanelUI.cs`, `Rolling Snow/Assets/Tests/PlayMode/GameFlowRegressionTests.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/result_panel.jpg`
