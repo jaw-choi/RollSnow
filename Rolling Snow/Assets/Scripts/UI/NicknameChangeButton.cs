@@ -64,7 +64,8 @@ public class NicknameChangeButton : MonoBehaviour
         }
 
         if (confirmMessageLabel != null)
-            confirmMessageLabel.text = confirmMessage;
+            confirmMessageLabel.text = LocalizationUtility.GetCurrentLanguage()==GameLanguage.Korean
+                ? "광고 시청을 완료하면 닉네임을 변경할 수 있어요." : confirmMessage;
 
         SetConfirmVisible(true);
     }
@@ -83,7 +84,9 @@ public class NicknameChangeButton : MonoBehaviour
 
     void StartAdFlow()
     {
+        if (isWaitingForAd) return;
         var manager = rewardedAdManager != null ? rewardedAdManager : RewardedAdManager.Instance;
+        if (manager == null) { AdFeedback.ShowStatus(RewardedAdStatus.Unavailable); return; }
         if (manager == null || !manager.IsReady())
         {
             ShowStatus(string.IsNullOrEmpty(adLoadingMessage) ? adNotReadyMessage : adLoadingMessage);
@@ -93,9 +96,9 @@ public class NicknameChangeButton : MonoBehaviour
 
         manager.ShowRewardedAd(() =>
         {
-            if (nicknamePanel != null)
+            if (this != null && nicknamePanel != null)
                 nicknamePanel.OpenForChange();
-        });
+        }, AdFeedback.ShowStatus);
     }
 
     void StartAdWait(RewardedAdManager manager)
@@ -118,16 +121,16 @@ public class NicknameChangeButton : MonoBehaviour
             {
                 manager.ShowRewardedAd(() =>
                 {
-                    if (nicknamePanel != null)
+                    if (this != null && nicknamePanel != null)
                         nicknamePanel.OpenForChange();
-                });
+                }, AdFeedback.ShowStatus);
                 isWaitingForAd = false;
                 adWaitRoutine = null;
                 yield break;
             }
 
             float step = Mathf.Max(0.05f, adWaitPollSeconds);
-            yield return new WaitForSeconds(step);
+            yield return new WaitForSecondsRealtime(step);
             elapsed += step;
         }
 
@@ -148,8 +151,10 @@ public class NicknameChangeButton : MonoBehaviour
 
     void ShowStatus(string message)
     {
+        AdFeedback.ShowStatus(message==adLoadingMessage ? RewardedAdStatus.Loading : RewardedAdStatus.Unavailable);
         if (statusLabel != null)
-            statusLabel.text = message;
+            statusLabel.text = LocalizationUtility.GetCurrentLanguage()==GameLanguage.Korean
+                ? (message==adLoadingMessage ? "광고 준비 중..." : "광고를 준비하지 못했어요.") : message;
     }
 
     void SetConfirmVisible(bool visible)

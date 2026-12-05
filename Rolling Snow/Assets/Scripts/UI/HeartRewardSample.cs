@@ -63,18 +63,37 @@ public class HeartRewardSample : MonoBehaviour
         }
     }
 
+    void OnEnable()
+    {
+        EnsureCooldownLabel(heartAdButton, ref heartCooldownLabel);
+        EnsureCooldownLabel(goldAdButton, ref goldCooldownLabel);
+        heartCooldownRoutine = StartCoroutine(MonitorCooldown(AdRewardPlacement.Heart, heartAdButton, heartCooldownLabel));
+        goldCooldownRoutine = StartCoroutine(MonitorCooldown(AdRewardPlacement.Gold, goldAdButton, goldCooldownLabel));
+    }
+
+    void OnDisable()
+    {
+        if (heartCooldownRoutine != null) StopCoroutine(heartCooldownRoutine);
+        if (goldCooldownRoutine != null) StopCoroutine(goldCooldownRoutine);
+        heartCooldownRoutine = goldCooldownRoutine = null;
+    }
+
     public void OnAdRewardButtonClicked()
     {
+        if (IsCoolingDown(AdRewardPlacement.Heart)) return;
+        int amount = Mathf.Max(1, adRewardHearts);
+        float cooldown = adCooldownSeconds;
         AudioManager.instance?.PlaySfx(AudioManager.Sfx.Select);
         ShowAdConfirm(() =>
         {
+            if (IsCoolingDown(AdRewardPlacement.Heart)) return;
             var manager = rewardedAdManager;
             if (manager == null)
                 manager = RewardedAdManager.Instance ?? FindAnyObjectByType<RewardedAdManager>();
 
             if (manager == null)
             {
-                Debug.LogWarning("RewardedAdManager not found.");
+                AdFeedback.ShowStatus(RewardedAdStatus.Unavailable);
                 return;
             }
 
@@ -87,9 +106,9 @@ public class HeartRewardSample : MonoBehaviour
                 if (system == null)
                     return;
 
-                system.GrantHearts(Mathf.Max(1, adRewardHearts));
-                StartCooldown(heartAdButton, heartCooldownLabel, ref heartCooldownRoutine);
-            });
+                system.GrantHearts(amount);
+                AdRewardCooldown.Start(AdRewardPlacement.Heart, cooldown);
+            }, AdFeedback.ShowStatus);
         });
     }
 
@@ -112,16 +131,20 @@ public class HeartRewardSample : MonoBehaviour
 
     public void OnAdRewardGoldButtonClicked()
     {
+        if (IsCoolingDown(AdRewardPlacement.Gold)) return;
+        int amount = Mathf.Max(1, adRewardGold);
+        float cooldown = adCooldownSeconds;
         AudioManager.instance?.PlaySfx(AudioManager.Sfx.Select);
         ShowAdConfirm(() =>
         {
+            if (IsCoolingDown(AdRewardPlacement.Gold)) return;
             var manager = rewardedAdManager;
             if (manager == null)
                 manager = RewardedAdManager.Instance ?? FindAnyObjectByType<RewardedAdManager>();
 
             if (manager == null)
             {
-                Debug.LogWarning("RewardedAdManager not found.");
+                AdFeedback.ShowStatus(RewardedAdStatus.Unavailable);
                 return;
             }
 
@@ -134,9 +157,9 @@ public class HeartRewardSample : MonoBehaviour
                 if (gold == null)
                     return;
 
-                gold.AddGold(Mathf.Max(1, adRewardGold));
-                StartCooldown(goldAdButton, goldCooldownLabel, ref goldCooldownRoutine);
-            });
+                gold.AddGold(amount);
+                AdRewardCooldown.Start(AdRewardPlacement.Gold, cooldown);
+            }, AdFeedback.ShowStatus);
         });
     }
 
@@ -308,40 +331,34 @@ public class HeartRewardSample : MonoBehaviour
         return obj != null && obj.scene.IsValid();
     }
 
-    void StartCooldown(Button target, TextMeshProUGUI label, ref Coroutine routine)
+    static bool IsCoolingDown(AdRewardPlacement placement)
     {
-        if (target == null && label == null)
-            return;
-
-        if (routine != null)
-            StopCoroutine(routine);
-
-        routine = StartCoroutine(CooldownRoutine(target, label));
+        double remaining = AdRewardCooldown.Remaining(placement);
+        if (remaining <= 0) return false;
+        AdFeedback.ShowCooldown(remaining); return true;
     }
 
-    IEnumerator CooldownRoutine(Button target, TextMeshProUGUI label)
+    static void EnsureCooldownLabel(Button button, ref TextMeshProUGUI label)
     {
-        if (target != null)
-            target.interactable = false;
+        if (button == null || label != null) return;
+        var panel = new GameObject("AdCooldownBacking", typeof(RectTransform), typeof(Image));panel.transform.SetParent(button.transform,false);
+        var rect=(RectTransform)panel.transform;rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=new Vector2(12,12);rect.offsetMax=new Vector2(-12,-12);
+        var image=panel.GetComponent<Image>();UIRoundedStyle.Apply(image);image.color=new Color32(244,228,203,248);image.raycastTarget=false;
+        var text=new GameObject("AdCooldownLabel",typeof(RectTransform),typeof(TextMeshProUGUI));text.transform.SetParent(panel.transform,false);
+        var r=(RectTransform)text.transform;r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=new Vector2(16,16);r.offsetMax=new Vector2(-16,-16);
+        label=text.GetComponent<TextMeshProUGUI>();var config=Resources.Load<TutorialConfig>("Tutorial/TutorialConfig");if(config!=null)label.font=config.font;
+        label.fontSharedMaterial=Resources.Load<Material>("UI/ReadableBody");label.fontSize=40;label.alignment=TextAlignmentOptions.Center;label.color=new Color32(72,39,20,255);label.raycastTarget=false;
+    }
 
-        float duration = Mathf.Max(0.1f, adCooldownSeconds);
-        float tick = Mathf.Max(0.1f, cooldownTickSeconds);
-        float remaining = duration;
-        UpdateCooldownLabel(label, remaining, true);
-
-        float elapsed = 0f;
-        while (elapsed < duration)
+    IEnumerator MonitorCooldown(AdRewardPlacement placement, Button target, TextMeshProUGUI label)
+    {
+        while (true)
         {
-            yield return new WaitForSecondsRealtime(tick);
-            elapsed += tick;
-            remaining = Mathf.Max(0f, duration - elapsed);
-            UpdateCooldownLabel(label, remaining, true);
+            float remaining=(float)AdRewardCooldown.Remaining(placement);
+            if(target!=null)target.interactable=remaining<=0;
+            UpdateCooldownLabel(label,remaining,remaining>0);
+            yield return new WaitForSecondsRealtime(Mathf.Max(.1f,cooldownTickSeconds));
         }
-
-        if (target != null)
-            target.interactable = true;
-
-        UpdateCooldownLabel(label, 0f, false);
     }
 
     void UpdateCooldownLabel(TextMeshProUGUI label, float remaining, bool active)
@@ -349,10 +366,14 @@ public class HeartRewardSample : MonoBehaviour
         if (label == null)
             return;
 
+        bool ownBacking=label.transform.parent!=null&&label.transform.parent.name=="AdCooldownBacking";
+        if(ownBacking)label.transform.parent.gameObject.SetActive(active);
+
         if (active)
         {
             int seconds = Mathf.CeilToInt(Mathf.Max(0f, remaining));
-            label.text = string.Format(cooldownFormat, seconds);
+            bool korean=LocalizationUtility.GetCurrentLanguage()==GameLanguage.Korean;
+            label.text = ownBacking ? (korean ? $"{seconds}초 후\n다시 받기" : $"Ready in\n{seconds}s") : string.Format(cooldownFormat, seconds);
             label.gameObject.SetActive(true);
             return;
         }
