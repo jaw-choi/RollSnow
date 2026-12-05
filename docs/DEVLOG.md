@@ -337,3 +337,11 @@
 - **어떻게:** ScreenFit: 넓은 위쪽 장식 그림 뒤에 _SafeFill 판, ScrollRect 세로 늘림 오프셋을 노치·홈바만큼 조정(원래 값 기억). 노치 흉내 캡처로 확인. 문서 20_UI_FIXES_1206.md 4절
 - **배운 점:** 에디터는 safeArea가 전체 화면이라 노치 문제가 안 보인다. ScreenFit.ApplyAll에 가짜 safeArea를 넣어 캡처하면 재현된다
 - **변경 파일:** `Rolling Snow/Assets/Scripts/UI/ScreenFit.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/notch_fill.jpg`
+
+## 2026-12-06 02:49 — 홈: 원래 TAP TO START 효과 복구, 닉네임 창 가림 해결
+- **브랜치:** `fix/home-tap-to-start`
+- **무엇을:** 꺼 두었던 원래 TAP TO START! 글자(숨쉬기 효과)를 다시 켜고, 닉네임 창을 덮던 StartPrompt 띠를 제거
+- **왜:** 첫 실행 때 닉네임 입력칸이 '탭해서 시작' 띠에 가려 안 보이고, 원래 시작 효과가 사라짐
+- **어떻게:** 01_MainMenu 씬 수정. 원래 글자는 홈 배경 묶음 안이라 팝업 뒤에 그려짐. 1080x1920·1080x2400·1170x2532·1440x2560 캡처로 확인. 문서 20_UI_FIXES_1206.md 5절
+- **배운 점:** 새 안내를 덧붙일 땐 그리는 순서(형제 순서)가 팝업보다 앞인지 확인할 것
+- **변경 파일:** `Rolling Snow/Assets/Scenes/01_MainMenu.unity`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/home_tap_to_start.jpg`
