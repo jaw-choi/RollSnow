@@ -32,6 +32,20 @@ public class BackendRank
         public string UserId;
     }
 
+    // 서버에서 정산한 주간 1위 및 실제 보상 수령 기록.
+    [Serializable]
+    public class WeekWinner
+    {
+        public string weekKey;
+        public string uid;
+        public string nickname;
+        public int score;
+        public bool claimed;
+        public string prizeSkin;
+        public string rewardSkin;
+        public int rewardGold;
+    }
+
     private const string DefaultRankUuid = "019beecc-63cc-7bc4-84c8-bdb15f588a51";
     public string RankUuid { get; set; } = DefaultRankUuid;
 
@@ -43,11 +57,21 @@ public class BackendRank
     int cachedLimit;
     bool hasListCache;
 
-    const string LastSubmittedPrefKey = "Rank.LastSubmitted";
+    const string LastSubmittedPrefKey = "Rank.Weekly.LastSubmitted";
 
     // 점수 제출을 Cloud Function(submitScore)으로 보낼지. 함수 배포 전에는 false로 둔다. (firebase/README.md 참고)
-    public static bool UseSubmitScoreFunction = false;
+    public static bool UseSubmitScoreFunction = true;
     const string SubmitScoreFunctionName = "submitScore";
+
+    string LocalWeekBestKey => "Rank.WeekBest." + (BackendManager.Instance != null ? BackendManager.Instance.UserId : "guest");
+
+    public int GetLocalWeekBest() => WeeklyRankPolicy.DecodeWeekBest(PlayerPrefs.GetString(LocalWeekBestKey, ""), GetWeekKey());
+
+    public void RecordLocalRunScore(int score)
+    {
+        PlayerPrefs.SetString(LocalWeekBestKey, WeeklyRankPolicy.EncodeWeekBest(GetWeekKey(), Mathf.Max(score, GetLocalWeekBest())));
+        PlayerPrefs.Save();
+    }
 
     public void InvalidateRankListCache()
     {
@@ -70,7 +94,9 @@ public class BackendRank
             yield break;
         }
 
-        string dateKey = GetDateKey();
+        string dateKey = GetWeekKey();
+        score = Mathf.Max(score, GetLocalWeekBest());
+        if (score <= 0) yield break;
         int alreadySubmitted = RankSubmitPolicy.DecodeSubmitted(
             PlayerPrefs.GetString(LastSubmittedPrefKey, string.Empty), user.UserId, dateKey);
         if (!RankSubmitPolicy.ShouldSubmit(score, alreadySubmitted, force))
@@ -93,7 +119,7 @@ public class BackendRank
             var payload = new Dictionary<string, object>
             {
                 { "leaderboardId", RankUuid },
-                { "dateKey", dateKey },
+                { "weekKey", dateKey },
                 { "score", score },
                 { "nickname", nickname ?? string.Empty }
             };
@@ -110,13 +136,14 @@ public class BackendRank
                 { "uid", user.UserId },
                 { "nickname", nickname ?? string.Empty },
                 { "score", score },
-                { "dateKey", dateKey },
+                { "weekKey", dateKey },
                 { "updatedAt", FieldValue.ServerTimestamp }
             };
 
             var batch = firestore.StartBatch();
             batch.Set(entryRef, entryData, SetOptions.MergeAll);
-            BackendGameData.Instance.AddScoreUpdate(batch, firestore, user.UserId, score);
+            // 사용자 문서의 score는 역대 최고점으로 유지한다(주간 점수로 덮어쓰지 않게).
+            BackendGameData.Instance.AddScoreUpdate(batch, firestore, user.UserId, Mathf.Max(score, PlayerPrefs.GetInt("HighScore", 0)));
             var commitTask = batch.CommitAsync();
             yield return new WaitUntil(() => commitTask.IsCompleted);
             error = commitTask.Exception;
@@ -130,7 +157,7 @@ public class BackendRank
 
         PlayerPrefs.SetString(LastSubmittedPrefKey, RankSubmitPolicy.EncodeSubmitted(user.UserId, dateKey, score));
         PlayerPrefs.Save();
-        BackendGameData.Instance.SetLocalScore(score);
+        BackendGameData.Instance.SetLocalScore(Mathf.Max(score, PlayerPrefs.GetInt("HighScore", 0)));
         InvalidateRankListCache();
 
         if (RankingPanelUI.Instance != null && RankingPanelUI.Instance.IsVisible())
@@ -150,7 +177,7 @@ public class BackendRank
             yield break;
         }
 
-        string dateKey = GetDateKey();
+        string dateKey = GetWeekKey();
         limit = Mathf.Max(1, limit);
         if (RankSubmitPolicy.IsListCacheFresh(Time.realtimeSinceStartup, cachedAt, cachedDateKey, dateKey,
                                               cachedLimit, limit, hasListCache))
@@ -253,17 +280,6 @@ public class BackendRank
         };
     }
 
-    public string GetCachedYesterdayWinner()
-    {
-        return PlayerPrefs.GetString("Rank.YesterdayWinner", string.Empty);
-    }
-
-    public void SetCachedYesterdayWinner(string nickname)
-    {
-        PlayerPrefs.SetString("Rank.YesterdayWinner", nickname ?? string.Empty);
-        PlayerPrefs.Save();
-    }
-
     static int ReadInt(DocumentSnapshot doc, string key)
     {
         if (doc == null || !doc.ContainsField(key))
@@ -301,9 +317,9 @@ public class BackendRank
         }
     }
 
-    static string GetDateKey()
+    static string GetWeekKey()
     {
-        return RankSubmitPolicy.GetKoreaDateKey(DateTime.UtcNow);
+        return WeeklyRankPolicy.GetWeekKey(DateTime.UtcNow);
     }
 
     static bool TryGetBackend(out FirebaseAuth auth, out FirebaseFirestore firestore)
@@ -326,7 +342,7 @@ public class BackendRank
     {
         return firestore.Collection("leaderboards")
             .Document(RankUuid)
-            .Collection("daily")
+            .Collection("weekly")
             .Document(dateKey)
             .Collection("entries");
     }

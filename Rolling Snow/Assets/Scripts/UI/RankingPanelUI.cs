@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -19,6 +20,7 @@ public class RankingPanelUI : MonoBehaviour
     [SerializeField] private ScrollRect scrollRect;
     [SerializeField] private Transform listContent;
     [SerializeField] private RankingEntryUI entryPrefab;
+    [SerializeField] private TextMeshProUGUI emptyStateLabel;
     [SerializeField] private bool hideOnStart = true;
 
     [Header("Reward Images")]
@@ -73,6 +75,10 @@ public class RankingPanelUI : MonoBehaviour
     Coroutine refreshRewardRoutine;
     bool claimInProgress;
     int currentPlayerRank = -1;
+    BackendRankReward.RewardStatus latestRewardStatus;
+    DateTime nextRankRefreshUtc;
+    bool hasRewardStatus;
+    bool Korean => LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean;
 
     void Awake()
     {
@@ -85,6 +91,7 @@ public class RankingPanelUI : MonoBehaviour
         if (hideOnStart)
             SetVisible(false);
 
+        EnsureWeeklyLabels();
         EnsureClaimButton();
         HookClaimButton(true);
     }
@@ -97,6 +104,7 @@ public class RankingPanelUI : MonoBehaviour
         if (BackendManager.Instance != null)
             BackendManager.Instance.NicknameChanged += HandleNicknameChanged;
 
+        EnsureWeeklyLabels();
         EnsureClaimButton();
         HookClaimButton(true);
     }
@@ -109,6 +117,11 @@ public class RankingPanelUI : MonoBehaviour
         HookClaimButton(false);
         StopClaimFeedbackRoutine();
         StopCountdownTimer();
+        if (refreshRankingsRoutine != null) StopCoroutine(refreshRankingsRoutine);
+        if (refreshRewardRoutine != null) StopCoroutine(refreshRewardRoutine);
+        refreshRankingsRoutine = null;
+        refreshRewardRoutine = null;
+        claimInProgress = false;
     }
 
     void HandleNicknameChanged(string nickname)
@@ -148,11 +161,11 @@ public class RankingPanelUI : MonoBehaviour
 
     IEnumerator RefreshRankingsRoutine()
     {
-        string yesterdayWinner = BackendRank.Instance.GetCachedYesterdayWinner();
-        if (yesterdayWinnerLabel != null)
-            yesterdayWinnerLabel.text = string.Format(LocalizationUtility.Resolve(yesterdayWinnerFormatLocalized, yesterdayWinnerFormat),
-                string.IsNullOrEmpty(yesterdayWinner) ? "-" : yesterdayWinner);
-
+        yield return null;
+        SetListMessage(Korean ? "주간 기록을 불러오는 중이에요…" : "Loading weekly scores…");
+        EnsureWeeklyLabels();
+        nextRankRefreshUtc = DateTime.UtcNow.AddSeconds(RankSubmitPolicy.RankListCacheSeconds);
+        StartCountdownTimer();
         bool success = false;
         List<BackendRank.RankEntry> entries = null;
         yield return BackendRank.Instance.FetchRankList((ok, list) =>
@@ -163,6 +176,9 @@ public class RankingPanelUI : MonoBehaviour
 
         if (!success || entries == null)
         {
+            SetListMessage(Korean
+                ? "기록을 불러오지 못했어요.\n연결을 확인한 뒤 다시 열어 주세요."
+                : "Scores could not be loaded.\nCheck your connection and reopen the ranking.");
             ApplyEmptyLabels();
             ClearEntries();
             currentPlayerRank = -1;
@@ -172,6 +188,9 @@ public class RankingPanelUI : MonoBehaviour
         }
 
         ApplyPendingNicknameOverride(entries);
+        SetListMessage(entries.Count == 0
+            ? (Korean ? "아직 이번 주 기록이 없어요.\n한 판 플레이하고 첫 기록에 도전해 보세요!" : "No weekly scores yet.\nPlay a run and set the first score!")
+            : string.Empty);
 
         var myEntry = BackendRank.Instance.FindMyEntry(entries,
             GetCurrentUserId(),
@@ -213,6 +232,13 @@ public class RankingPanelUI : MonoBehaviour
             string myNickname = BackendManager.Instance != null ? BackendManager.Instance.Nickname : string.Empty;
             myRankLabel.text = FormatMyRankLabel("-", myNickname);
         }
+    }
+
+    void SetListMessage(string message)
+    {
+        if (emptyStateLabel == null) return;
+        emptyStateLabel.text = message;
+        emptyStateLabel.gameObject.SetActive(!string.IsNullOrEmpty(message));
     }
 
     void PopulateEntries(List<BackendRank.RankEntry> entries, BackendRank.RankEntry myEntry)
@@ -338,232 +364,191 @@ public class RankingPanelUI : MonoBehaviour
 
     BackendRankReward GetRewardService()
     {
-        if (rewardService == null)
-            rewardService = new BackendRankReward();
+        if (rewardService == null) rewardService = new BackendRankReward();
+        return rewardService;
+    }
 
-        rewardService.FunctionName = rewardFunctionName;
-        if (BackendManager.Instance != null)
+    TextMeshProUGUI CreateLabel(string name, Transform parent, Vector2 position, Vector2 size, float fontSize)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.layer = gameObject.layer;
+        go.transform.SetParent(parent, false);
+        var label = go.GetComponent<TextMeshProUGUI>();
+        if (dailyRewardLabel != null) label.font = dailyRewardLabel.font;
+        label.fontSize = fontSize;
+        label.color = Color.white;
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+        label.richText = false;
+        var rect = label.rectTransform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        return label;
+    }
+
+    void EnsureWeeklyLabels()
+    {
+        if (panelRoot == null) return;
+        if (dailyRewardLabel == null)
+            dailyRewardLabel = CreateLabel("WeeklySchedule", panelRoot.transform, new Vector2(0, 295), new Vector2(840, 240), 40);
+        dailyRewardLabel.rectTransform.anchoredPosition = new Vector2(0, 295);
+        dailyRewardLabel.rectTransform.sizeDelta = new Vector2(840, 240);
+        dailyRewardLabel.fontSize = 40;
+        dailyRewardLabel.enableAutoSizing = false;
+        dailyRewardLabel.raycastTarget = false;
+        dailyRewardLabel.richText = false;
+        if (scrollRect != null)
         {
-            rewardService.FunctionKey = BackendManager.Instance.FunctionSignatureKey;
-            if (string.IsNullOrEmpty(rewardService.FunctionKey))
+            var rect = (RectTransform)scrollRect.transform;
+            rect.anchorMin = new Vector2(0.07f, 0.40f);
+            rect.anchorMax = new Vector2(0.93f, 0.63f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            if (scrollRect.content != null)
             {
-                Debug.LogWarning("FunctionSignatureKey is empty in BackendManager. Check Inspector.");
+                scrollRect.content.anchorMin = new Vector2(0, 1);
+                scrollRect.content.anchorMax = Vector2.one;
+                scrollRect.content.pivot = new Vector2(0.5f, 1);
+                scrollRect.content.anchoredPosition = Vector2.zero;
+                scrollRect.content.sizeDelta = new Vector2(0, scrollRect.content.sizeDelta.y);
             }
         }
-        else
+        if (yesterdayWinnerLabel == null)
+            yesterdayWinnerLabel = CreateLabel("WeeklyPrizeHistory", panelRoot.transform, new Vector2(0, -270), new Vector2(800, 240), 38);
+        yesterdayWinnerLabel.fontSize = 38;
+        if (!hasRewardStatus)
+            yesterdayWinnerLabel.text = Korean ? "지난 보상 내역: 확인 중" : "Previous prizes: checking";
+        // These images have a title and an empty body; live text keeps the rules consistent with the clock.
+        foreach (var image in panelRoot.transform.root.GetComponentsInChildren<UnityEngine.UI.Image>(true))
         {
-            Debug.LogError("BackendManager.Instance is null. Cannot set FunctionKey.");
+            if (image.sprite == null || !image.sprite.texture.name.StartsWith("rankSystemInfo")) continue;
+            var child = image.transform.Find("WeeklyRulesScroll/Viewport/WeeklyRules");
+            if (child == null) child = image.transform.Find("WeeklyRules");
+            var text = child != null ? child.GetComponent<TextMeshProUGUI>() :
+                CreateLabel("WeeklyRules", image.transform, Vector2.zero, Vector2.zero, 34);
+            text.fontSize = 40;
+            var rect = text.rectTransform;
+            if (text.transform.parent == image.transform)
+            {
+                rect.anchorMin = new Vector2(0.1f, 0.13f); rect.anchorMax = new Vector2(0.9f, 0.73f);
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+            }
+            text.text = Korean
+                ? "매주 월요일 00:00 정산 (한국 시간)\n\n이번 주에 플레이한 최고 점수로 경쟁해요.\n같은 점수는 계정 ID 순서로 결정돼요.\n\n주간 1위에게 이번 주 스킨 지급!\n이미 보유한 스킨이면 500 골드로 지급해요.\n정산 후 랭킹판에서 보상을 받아 주세요.\n최근 4주 보상을 받을 수 있어요."
+                : "Resets Monday 00:00 (KST)\n\nYour best run this week counts.\nScore ties use account ID order.\n\nWeekly #1 wins this week's skin!\nOwned skins are replaced with 500 gold.\nClaim your prize here after settlement.\nPrizes stay available for 4 weeks.";
         }
-        return rewardService;
     }
 
     void EnsureClaimButton()
     {
-        if (!enableDailyRankReward)
+        if (claimRewardButton == null)
         {
-            if (claimRewardButton != null)
-                claimRewardButton.gameObject.SetActive(false);
-            return;
+            var go = new GameObject("RankRewardClaimButton", typeof(RectTransform), typeof(UnityEngine.UI.Image), typeof(UnityEngine.UI.Button));
+            go.layer = gameObject.layer; go.transform.SetParent(panelRoot.transform, false);
+            var rect = go.GetComponent<RectTransform>();
+            rect.anchoredPosition = new Vector2(0, -435); rect.sizeDelta = new Vector2(400, 100);
+            go.GetComponent<UnityEngine.UI.Image>().color = new Color(0.3f, 0.16f, 0.07f, 1);
+            claimRewardButton = go.GetComponent<UnityEngine.UI.Button>();
         }
-
-        if (claimRewardButton != null)
-            return;
-
-        if (!autoCreateClaimButton || dailyRewardLabel == null)
-            return;
-
-        var buttonGo = new GameObject("RankRewardClaimButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
-        buttonGo.layer = dailyRewardLabel.gameObject.layer;
-        buttonGo.transform.SetParent(dailyRewardLabel.transform, false);
-
-        var rect = buttonGo.GetComponent<RectTransform>();
-        rect.anchorMin = new Vector2(0.5f, 0.5f);
-        rect.anchorMax = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = claimButtonOffset;
-        rect.sizeDelta = claimButtonSize;
-
-        var image = buttonGo.GetComponent<Image>();
-        image.color = new Color(0f, 0f, 0f, 0.55f);
-
-        var button = buttonGo.GetComponent<Button>();
-        button.targetGraphic = image;
-
-        var labelGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-        labelGo.layer = buttonGo.layer;
-        labelGo.transform.SetParent(buttonGo.transform, false);
-
-        var labelRect = labelGo.GetComponent<RectTransform>();
-        labelRect.anchorMin = Vector2.zero;
-        labelRect.anchorMax = Vector2.one;
-        labelRect.offsetMin = Vector2.zero;
-        labelRect.offsetMax = Vector2.zero;
-
-        var label = labelGo.GetComponent<TextMeshProUGUI>();
-        label.alignment = TextAlignmentOptions.Center;
-        label.font = dailyRewardLabel.font;
-        label.fontSize = Mathf.Max(12f, dailyRewardLabel.fontSize * 0.6f);
-        label.color = dailyRewardLabel.color;
-        label.text = LocalizationUtility.Resolve(claimUnavailableTextLocalized, claimUnavailableText);
-
-        claimRewardButton = button;
-        claimRewardButtonLabel = label;
+        if (claimRewardButtonLabel == null)
+            claimRewardButtonLabel = CreateLabel("WeeklyClaimLabel", claimRewardButton.transform, Vector2.zero, new Vector2(370, 80), 40);
+        claimRewardButtonLabel.fontSize = 48;
+        claimRewardButtonLabel.rectTransform.sizeDelta = new Vector2(620, 92);
+        var localized = claimRewardButton.GetComponent<LocalizedImage>();
+        if (localized != null) localized.enabled = false;
+        var background = claimRewardButton.GetComponent<UnityEngine.UI.Image>();
+        if (background != null) { UIRoundedStyle.Apply(background); background.color = new Color(0.98f, 0.71f, 0.42f); }
+        claimRewardButtonLabel.color = new Color(0.15f, 0.08f, 0.03f);
+        var buttonRect = (RectTransform)claimRewardButton.transform;
+        buttonRect.anchoredPosition = new Vector2(0, -455);
+        buttonRect.sizeDelta = new Vector2(650, 105);
+        var infoPanel = panelRoot.transform.Find("InfoRankingSystem");
+        if (infoPanel != null) infoPanel.SetAsLastSibling();
+        claimRewardButton.gameObject.SetActive(enableDailyRankReward && hasRewardStatus && latestRewardStatus.IsClaimable);
     }
 
     void HookClaimButton(bool on)
     {
-        if (claimRewardButton == null)
-            return;
-
-        if (!on)
-        {
-            claimRewardButton.onClick.RemoveListener(OnClaimRewardClicked);
-            return;
-        }
-
+        if (claimRewardButton == null) return;
         claimRewardButton.onClick.RemoveListener(OnClaimRewardClicked);
-        claimRewardButton.onClick.AddListener(OnClaimRewardClicked);
+        if (on) claimRewardButton.onClick.AddListener(OnClaimRewardClicked);
     }
 
     void RefreshRewardStatus()
     {
-        if (!enableDailyRankReward)
-        {
-            if (claimRewardButton != null)
-                claimRewardButton.gameObject.SetActive(false);
-            HideAlarmDot();
-            return;
-        }
-
-        if (claimInProgress || refreshRewardRoutine != null)
-            return;
-
+        if (!enableDailyRankReward || claimInProgress || refreshRewardRoutine != null) return;
         refreshRewardRoutine = StartCoroutine(RefreshRewardStatusRoutine());
     }
 
     IEnumerator RefreshRewardStatusRoutine()
     {
-        EnsureClaimButton();
-        HookClaimButton(true);
-
-        if (claimRewardButton == null || claimRewardButtonLabel == null)
-        {
-            refreshRewardRoutine = null;
-            yield break;
-        }
-
-        if (BackendManager.Instance == null || !BackendManager.Instance.IsLoggedIn)
-        {
-            claimRewardButton.gameObject.SetActive(false);
-            HideAlarmDot();
-            refreshRewardRoutine = null;
-            yield break;
-        }
-
-        if (currentPlayerRank < 1 || currentPlayerRank > 3)
-        {
-            claimRewardButton.gameObject.SetActive(false);
-            HideRewardImage();
-            HideAlarmDot();
-            refreshRewardRoutine = null;
-            yield break;
-        }
-
-        claimRewardButton.interactable = false;
-        SetClaimLabel(LocalizationUtility.Resolve(claimCheckingTextLocalized, claimCheckingText));
-
-        var service = GetRewardService();
+        yield return null;
         bool success = false;
-        BackendRankReward.RewardStatus status = new BackendRankReward.RewardStatus();
-        yield return service.TryGetStatus((ok, result) =>
-        {
-            success = ok;
-            status = result;
-        });
-
+        BackendRankReward.RewardStatus status = default;
+        yield return GetRewardService().TryGetStatus((ok, value) => { success = ok; status = value; });
         refreshRewardRoutine = null;
-
+        hasRewardStatus = success;
         if (!success)
         {
-            SetClaimLabel(LocalizationUtility.Resolve(claimFailedTextLocalized, claimFailedText));
-            claimRewardButton.gameObject.SetActive(false);
-            HideAlarmDot();
-            yield break;
-        }
-
-        Debug.Log($"[RankRewardStatus] Success={status.IsSuccess}, Claimable={status.IsClaimable}, Claimed={status.IsClaimed}, Gold={status.RewardGold}, Winner={status.WinnerNickname}, Date={status.RewardDate}, Remaining={status.RemainingSeconds}, Message={status.Message}");
-
-        if (!string.IsNullOrEmpty(status.WinnerNickname))
-        {
-            BackendRank.Instance.SetCachedYesterdayWinner(status.WinnerNickname);
             if (yesterdayWinnerLabel != null)
-                yesterdayWinnerLabel.text = string.Format(LocalizationUtility.Resolve(yesterdayWinnerFormatLocalized, yesterdayWinnerFormat), status.WinnerNickname);
-        }
-
-        if (status.IsClaimed)
-        {
-            SetClaimLabel(LocalizationUtility.Resolve(claimClaimedTextLocalized, claimClaimedText));
-            claimRewardButton.interactable = false;
+                yesterdayWinnerLabel.text = Korean ? "보상 내역을 불러오지 못했어요. 잠시 후 다시 열어 주세요." : "Prize history unavailable. Please reopen later.";
             claimRewardButton.gameObject.SetActive(false);
             HideAlarmDot();
             yield break;
         }
+        latestRewardStatus = status;
+        // Recover receipts when a successful claim response was lost or the panel was closed.
+        if (status.Winners != null)
+            foreach (var winner in status.Winners)
+                if (winner.claimed && winner.uid == GetCurrentUserId())
+                    GoldSystem.GetOrCreate().ApplyRankPrizeOnce(ReceiptKey(winner.weekKey), winner.rewardGold, winner.rewardSkin);
+        RenderHistory(status.Winners);
+        EnsureClaimButton();
+        SetClaimLabel(Korean ? "주간 보상 받기" : "Claim weekly prize");
+        claimRewardButton.interactable = status.IsClaimable;
+        if (alarmDot != null) alarmDot.SetActive(status.IsClaimable);
+    }
 
-        if (status.IsClaimable)
-        {
-            SetClaimLabel(LocalizationUtility.Resolve(claimAvailableTextLocalized, claimAvailableText));
-            claimRewardButton.interactable = true;
-            claimRewardButton.gameObject.SetActive(true);
-            ShowAlarmDot();
-            yield break;
-        }
+    string ReceiptKey(string week) => "Rank.PrizeApplied." + BackendRank.Instance.RankUuid + "." + GetCurrentUserId() + "." + week;
 
-        SetClaimLabel(LocalizationUtility.Resolve(claimUnavailableTextLocalized, claimUnavailableText));
+    void RenderHistory(List<BackendRank.WeekWinner> winners)
+    {
+        var rows = new List<string> { Korean ? "지난 주간 보상" : "Previous weekly prizes" };
+        if (winners != null)
+            foreach (var winner in winners)
+            {
+                string prize = winner.claimed
+                    ? (!string.IsNullOrEmpty(winner.rewardSkin) ? WeeklyRankPolicy.GetSkinName(winner.rewardSkin, Korean) : winner.rewardGold + (Korean ? " 골드" : " gold"))
+                    : WeeklyRankPolicy.GetSkinName(winner.prizeSkin, Korean);
+                rows.Add(WeeklyRankPolicy.FormatWeekRange(winner.weekKey) + "  " + winner.nickname + " · " + prize
+                    + (winner.claimed ? (Korean ? " 수령" : " received") : (Korean ? " (수령 대기)" : " (unclaimed)")));
+            }
+        if (rows.Count == 1) rows.Add(Korean ? "아직 정산된 기록이 없어요." : "No settled results yet.");
+        yesterdayWinnerLabel.text = string.Join("\n", rows);
+    }
+
+    void SetClaimLabel(string text) { if (claimRewardButtonLabel != null) claimRewardButtonLabel.text = text; }
+    void HideAlarmDot() { if (alarmDot != null) alarmDot.SetActive(false); }
+    void StopClaimFeedbackRoutine() { if (claimFeedbackRoutine != null) StopCoroutine(claimFeedbackRoutine); claimFeedbackRoutine = null; }
+    void OnClaimRewardClicked() { if (!claimInProgress && hasRewardStatus && latestRewardStatus.IsClaimable) StartCoroutine(ClaimWeeklyPrize()); }
+
+    IEnumerator ClaimWeeklyPrize()
+    {
+        claimInProgress = true;
         claimRewardButton.interactable = false;
-        claimRewardButton.gameObject.SetActive(false);
-        HideAlarmDot();
-    }
-
-    void SetClaimLabel(string text)
-    {
-        if (claimRewardButtonLabel != null)
-            claimRewardButtonLabel.text = text;
-    }
-
-    void OnClaimRewardClicked()
-    {
-        if (claimInProgress)
-            return;
-
-        if (rewardImageCanvasGroup != null && rewardImageCanvasGroup.gameObject.activeSelf)
+        SetClaimLabel(Korean ? "받는 중…" : "Claiming…");
+        bool success = false;
+        BackendRankReward.ClaimResult receipt = default;
+        yield return GetRewardService().TryClaim((ok, value) => { success = ok; receipt = value; });
+        if (success)
         {
-            HideRewardImage();
-            return;
+            GoldSystem.GetOrCreate().ApplyRankPrizeOnce(ReceiptKey(receipt.RewardDate), receipt.RewardGold, receipt.RewardSkin);
+            SetClaimLabel(Korean ? "수령 완료" : "Claimed");
         }
-
-        ShowRewardImage();
-    }
-
-    void StartClaimFeedback(string message)
-    {
-        StopClaimFeedbackRoutine();
-        claimFeedbackRoutine = StartCoroutine(ClaimFeedbackRoutine(message));
-    }
-
-    IEnumerator ClaimFeedbackRoutine(string message)
-    {
-        SetClaimLabel(message);
-        yield return new WaitForSeconds(1.2f);
-        claimFeedbackRoutine = null;
+        else SetClaimLabel(Korean ? "재시도" : "Retry");
+        claimInProgress = false;
+        claimRewardButton.interactable = !success;
         RefreshRewardStatus();
-    }
-
-    void StopClaimFeedbackRoutine()
-    {
-        if (claimFeedbackRoutine == null)
-            return;
-
-        StopCoroutine(claimFeedbackRoutine);
-        claimFeedbackRoutine = null;
     }
 
     void StartCountdownTimer()
@@ -571,194 +556,32 @@ public class RankingPanelUI : MonoBehaviour
         StopCountdownTimer();
         countdownTimerRoutine = StartCoroutine(CountdownTimerRoutine());
     }
-
     void StopCountdownTimer()
     {
-        if (countdownTimerRoutine == null)
-            return;
-
-        StopCoroutine(countdownTimerRoutine);
+        if (countdownTimerRoutine != null) StopCoroutine(countdownTimerRoutine);
         countdownTimerRoutine = null;
     }
-
     IEnumerator CountdownTimerRoutine()
     {
-        float timeSinceLastStatusCheck = rewardStatusCheckInterval;
-        int localRemainingSeconds = 0;
-        bool hadValidRemaining = false;
-        bool didZeroRefresh = false;
-
+        string shownWeek = WeeklyRankPolicy.GetWeekKey(DateTime.UtcNow);
         while (true)
         {
-            timeSinceLastStatusCheck += countdownUpdateInterval;
-
-            if (timeSinceLastStatusCheck >= rewardStatusCheckInterval)
+            DateTime now = DateTime.UtcNow;
+            string week = WeeklyRankPolicy.GetWeekKey(now);
+            int seconds = Math.Max(0, (int)Math.Ceiling((nextRankRefreshUtc - now).TotalSeconds));
+            string refreshTime = $"{seconds / 60:D2}:{seconds % 60:D2}";
+            string skin = WeeklyRankPolicy.GetSkinName(WeeklyRankPolicy.GetPrizeSkinId(week), Korean);
+            dailyRewardLabel.text = Korean
+                ? $"목록 업데이트: {refreshTime}\n정산: {WeeklyRankPolicy.FormatSettleTime(now, true)} · 한국 시간\n이번 주 1위: {skin}\n이미 보유한 스킨은 500 골드로 지급"
+                : $"List update: {refreshTime}\nSettlement: {WeeklyRankPolicy.FormatSettleTime(now, false)} (KST)\nWeekly #1: {skin}\nOwned skins give 500 gold";
+            if (week != shownWeek || (now >= nextRankRefreshUtc && refreshRankingsRoutine == null))
             {
-                var service = GetRewardService();
-                int remainingFrom3_47PM = service.GetRemainingSecondsUntil3_47PM();
-                if (remainingFrom3_47PM > 0)
-                {
-                    localRemainingSeconds = remainingFrom3_47PM;
-                    hadValidRemaining = true;
-                    Debug.Log($"Server-calculated remaining seconds until 3:47 PM: {localRemainingSeconds}");
-                }
-                else
-                {
-                    Debug.Log("Failed to calculate remaining seconds from server time.");
-                }
-                timeSinceLastStatusCheck = 0f;
+                BackendRank.Instance.InvalidateRankListCache();
+                RefreshRankings();
+                yield break;
             }
-
-            localRemainingSeconds = Mathf.Max(0, localRemainingSeconds - (int)countdownUpdateInterval);
-
-            if (localRemainingSeconds <= 0 && !hadValidRemaining)
-            {
-                if (dailyRewardLabel != null)
-                    dailyRewardLabel.text = string.Format(LocalizationUtility.Resolve(dailyRewardNoticeLocalized, dailyRewardNotice), "-");
-            }
-            else
-            {
-                UpdateCountdownDisplay(localRemainingSeconds);
-            }
-
-            if (localRemainingSeconds <= 0 && hadValidRemaining && !didZeroRefresh)
-            {
-                Debug.Log("Countdown reached 0. Refreshing claim status (no auto-claim). ");
-                RefreshRewardStatus();
-                didZeroRefresh = true;
-            }
-
-            yield return new WaitForSeconds(countdownUpdateInterval);
+            yield return new WaitForSecondsRealtime(1);
         }
-    }
-
-    int ParseRemainingTime(string rewardDate)
-    {
-        if (string.IsNullOrEmpty(rewardDate))
-            return 0;
-
-        if (int.TryParse(rewardDate, out int seconds))
-            return Mathf.Max(0, seconds);
-
-        string[] parts = rewardDate.Split(':');
-        if (parts.Length == 3)
-        {
-            if (int.TryParse(parts[0], out int hours) &&
-                int.TryParse(parts[1], out int minutes) &&
-                int.TryParse(parts[2], out int secs))
-            {
-                return hours * 3600 + minutes * 60 + secs;
-            }
-        }
-
-        return 0;
-    }
-
-    void UpdateCountdownDisplay(int remainingSeconds)
-    {
-        if (dailyRewardLabel == null)
-            return;
-
-        int hours = remainingSeconds / 3600;
-        int minutes = (remainingSeconds % 3600) / 60;
-        int seconds = remainingSeconds % 60;
-
-        string timeStr = string.Format("{0:D2}:{1:D2}:{2:D2}", hours, minutes, seconds);
-        dailyRewardLabel.text = string.Format(LocalizationUtility.Resolve(dailyRewardNoticeLocalized, dailyRewardNotice), timeStr);
-    }
-
-    void ShowRewardImage()
-    {
-        if (rewardImageCanvasGroup == null)
-            return;
-
-        if (currentPlayerRank < 1 || currentPlayerRank > 3)
-        {
-            HideRewardImage();
-            return;
-        }
-
-        Sprite spriteToShow = null;
-        switch (currentPlayerRank)
-        {
-            case 1:
-                spriteToShow = rewardImageRank1;
-                break;
-            case 2:
-                spriteToShow = rewardImageRank2;
-                break;
-            case 3:
-                spriteToShow = rewardImageRank3;
-                break;
-        }
-
-        Image image = rewardImageCanvasGroup.GetComponent<Image>();
-        if (image != null && spriteToShow != null)
-        {
-            image.sprite = spriteToShow;
-            rewardImageCanvasGroup.gameObject.SetActive(true);
-            rewardImageCanvasGroup.alpha = 1f;
-        }
-    }
-
-    void HideRewardImage()
-    {
-        if (rewardImageCanvasGroup != null)
-        {
-            rewardImageCanvasGroup.gameObject.SetActive(false);
-        }
-    }
-
-    void ShowAlarmDot()
-    {
-        if (alarmDot != null)
-            alarmDot.SetActive(true);
-    }
-
-    void HideAlarmDot()
-    {
-        if (alarmDot != null)
-            alarmDot.SetActive(false);
-    }
-
-    void AutoClaimReward()
-    {
-        if (claimInProgress)
-            return;
-
-        StartCoroutine(AutoClaimRewardRoutine());
-    }
-
-    IEnumerator AutoClaimRewardRoutine()
-    {
-        claimInProgress = true;
-
-        var service = GetRewardService();
-        bool success = false;
-        BackendRankReward.ClaimResult result = new BackendRankReward.ClaimResult();
-        yield return service.TryClaim((ok, claimResult) =>
-        {
-            success = ok;
-            result = claimResult;
-        });
-
-        if (success)
-        {
-            if (!string.IsNullOrEmpty(result.WinnerNickname))
-                BackendRank.Instance.SetCachedYesterdayWinner(result.WinnerNickname);
-
-            int gold = Mathf.Max(0, result.RewardGold);
-            if (gold > 0)
-            {
-                var goldSystem = GoldSystem.GetOrCreate();
-                if (goldSystem != null)
-                    goldSystem.AddGold(gold);
-            }
-
-            SetVisible(false);
-        }
-
-        claimInProgress = false;
     }
 
     public static bool TryOpenAndRefresh()

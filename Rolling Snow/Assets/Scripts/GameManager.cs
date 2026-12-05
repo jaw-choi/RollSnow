@@ -41,6 +41,7 @@ public class GameManager : MonoBehaviour
     public bool IsGameOver { get; private set; } = false;
     public bool IsCleared { get; private set; } = false;
     public event Action<int> HighScoreUpdated;
+    public event Action<int> RunScoreRecorded;
     public event Action<AchievementDefinition> AchievementCompleted;
 
     ResultPanelUI resultPanel;
@@ -751,6 +752,8 @@ public class GameManager : MonoBehaviour
         };
 
         runResultsCaptured = true;
+        BackendRank.Instance.RecordLocalRunScore(finalScore);
+        RunScoreRecorded?.Invoke(finalScore);
     }
 
     void UpdateHighScore(int finalScore)
