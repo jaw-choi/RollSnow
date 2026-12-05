@@ -225,3 +225,11 @@
 - **어떻게:** docs/ai-ops/09_GROWTH_UPGRADES_SKINS_PLAN.md. 수치와 능력은 제안이며 확정값이 아님
 - **배운 점:** 속도 업그레이드는 난이도와 점수 효율을 함께 올리므로 상한과 랭킹 공정성을 같이 정해야 함
 - **변경 파일:** `docs/ai-ops/09_GROWTH_UPGRADES_SKINS_PLAN.md`
+
+## 2026-12-05 16:53 — 장애물 판정: 나무 밑동·작은 바위 판정, 판정 그림자, 나무 2도 장애물
+- **브랜치:** `gameplay/hitbox`
+- **무엇을:** 나무는 줄기 밑동의 작은 타원, 바위는 몸통보다 20% 작은 타원으로 판정을 바꾸고 판정 위치에 부드러운 그림자를 깔았다. 나무 1과 똑같이 생겼는데 판정이 없던 나무 2(19그루)를 장애물로 바꿨다
+- **왜:** 어디에 닿으면 실패하는지 알 수 없고, 같은 모양의 나무가 어떤 것은 통과되고 어떤 것은 실패해서 플레이가 헷갈렸음
+- **어떻게:** Editor/ObstacleHitboxTool.cs로 04_GameScene의 나무·바위 66개에 일괄 적용, hit_shadow.png, ObstacleHitboxTests 추가. 문서 docs/ai-ops/11_HITBOX.md, 계획 문서 06 정정
+- **배운 점:** 이전 판정은 이미 작은 사다리꼴이었고 혼란의 원인은 판정이 안 보이는 것과 같은 그림의 판정 차이였음. Unity 객체는 ?? 로 null을 판단하면 안 됨
+- **변경 파일:** `Rolling Snow/Assets/Scenes/04_GameScene.unity`, `docs/ai-ops/06_GAMEPLAY_PLAN.md`, `Rolling Snow/Assets/Editor/ObstacleHitboxTool.cs`, `Rolling Snow/Assets/Editor/ObstacleHitboxTool.cs.meta`, `Rolling Snow/Assets/Materials/InGameAsset/hit_shadow.png`, `Rolling Snow/Assets/Materials/InGameAsset/hit_shadow.png.meta`, `Rolling Snow/Assets/Tests/Editor/ObstacleHitboxTests.cs`, `Rolling Snow/Assets/Tests/Editor/ObstacleHitboxTests.cs.meta`, `docs/ai-ops/11_HITBOX.md`, `docs/ai-ops/img/hitbox_after.jpg`, `docs/ai-ops/img/hitbox_before.png`
