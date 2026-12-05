@@ -50,7 +50,7 @@ public sealed class SettingsManager : MonoBehaviour
     public void SetMusic(float v) { Music = Mathf.Clamp01(v); ApplyVolume("MusicVolume", Music); SaveFloat(KeyMusic, Music); }
     public void SetSfx(float v) { Sfx = Mathf.Clamp01(v); ApplyVolume("SFXVolume", Sfx); SaveFloat(KeySfx, Sfx); }
 
-    public void SetHaptics(bool on) { Haptics = on; PlayerPrefs.SetInt(KeyHap, on ? 1 : 0); }
+    public void SetHaptics(bool on) { Haptics = on; PlayerPrefs.SetInt(KeyHap, on ? 1 : 0); PlayerPrefs.Save(); }
     public void SetScreenShake(bool on) { ScreenShake = on; PlayerPrefs.SetInt(KeyShake, on ? 1 : 0); }
     public void SetHitStop(bool on) { HitStop = on; PlayerPrefs.SetInt(KeyHit, on ? 1 : 0); }
     public void SetTargetFps(int fps) { TargetFps = (fps >= 120) ? 120 : 60; PlayerPrefs.SetInt(KeyFPS, TargetFps); ApplyFps(); }
@@ -63,6 +63,10 @@ public sealed class SettingsManager : MonoBehaviour
         PlayerPrefs.SetInt(KeyLanguage, (int)language);
         LanguageChanged?.Invoke(Language);
     }
+
+    // 앱이 백그라운드로 가거나 꺼질 때 설정을 디스크에 확실히 쓴다(슬라이더는 움직일 때마다 저장하지 않음)
+    void OnApplicationPause(bool paused) { if (paused) PlayerPrefs.Save(); }
+    void OnApplicationQuit() { PlayerPrefs.Save(); }
 
     public void ToggleLanguage()
     {

@@ -16,7 +16,6 @@ public class AudioManager : MonoBehaviour
 
     private const string PARAM_SFX = "SFXVolume";
     private const string PREF_BGM = "BGM_VOLUME";
-    private const string PREF_SFX = "SFX";
 
     [Header("BGM Clips")]
     [SerializeField] private AudioClip menuBgmClip;
@@ -256,28 +255,18 @@ public class AudioManager : MonoBehaviour
     void LoadSavedVolumes()
     {
         float bgmValue = PlayerPrefs.HasKey(PREF_BGM) ? Mathf.Clamp01(PlayerPrefs.GetFloat(PREF_BGM)) : GetDefaultBgm();
-        float sfxValue = PlayerPrefs.HasKey(PREF_SFX) ? Mathf.Clamp01(PlayerPrefs.GetFloat(PREF_SFX)) : GetDefaultSfx();
-
         ApplyBgmVolume01(bgmValue);
-        ApplySfxVolume01(sfxValue);
+        // 효과음 크기는 설정 화면 값(SettingsManager, vol_sfx)이 믹서에 직접 적용한다.
+        // 여기서 예전 키("SFX", 항상 기본값)로 믹서를 덮어쓰면 다시 켤 때마다 효과음 설정이 초기화됐다.
 
         if (!PlayerPrefs.HasKey(PREF_BGM))
             PlayerPrefs.SetFloat(PREF_BGM, bgmValue);
-        if (!PlayerPrefs.HasKey(PREF_SFX))
-            PlayerPrefs.SetFloat(PREF_SFX, sfxValue);
     }
 
     float GetDefaultBgm()
     {
         if (audioDefaults != null)
             return Mathf.Clamp01(audioDefaults.music);
-        return 1f;
-    }
-
-    float GetDefaultSfx()
-    {
-        if (audioDefaults != null)
-            return Mathf.Clamp01(audioDefaults.sfx);
         return 1f;
     }
 

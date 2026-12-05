@@ -71,6 +71,7 @@ public class SettingsUI : MonoBehaviour
             sm.LanguageChanged -= HandleLanguageChanged;
 
         HookEvents(false);
+        PlayerPrefs.Save(); // 설정 화면을 닫을 때 바꾼 값을 저장
     }
 
     void HookEvents(bool enable)
