@@ -193,3 +193,11 @@
 - **어떻게:** WeeklyRankPolicy(순수 로직)와 테스트, BackendRank 주간 경로, 보상 영수증으로 중복 지급 방지(GoldSystem.ApplyRankPrizeOnce), 랭킹 그림 제목을 Weekly Ranking으로 다시 그림. 문서 Rolling Snow/Docs/WeeklyRanking.md
 - **배운 점:** Firebase Unity 13.7의 callable 응답은 Dictionary<object,object>라 문자열 키 사전으로 받으면 비어 보임. 서버 배포는 2026-12-04에 완료(세 함수 ACTIVE, 예약 정산 0 0 * * 1 Asia/Seoul)
 - **변경 파일:** `Rolling Snow/Assets/Materials/RankingAsset/DailyRanking.png`, `Rolling Snow/Assets/Materials/RankingAsset/rankSystemInfo_en.png`, `Rolling Snow/Assets/Materials/RankingAsset/rankSystemInfo_ko.png`, `Rolling Snow/Assets/Scripts/Backend/BackendRank.cs`, `Rolling Snow/Assets/Scripts/Backend/BackendRankReward.cs`, `Rolling Snow/Assets/Scripts/GameManager.cs`, `Rolling Snow/Assets/Scripts/Managers/BackendManager.cs`, `Rolling Snow/Assets/Scripts/Managers/GoldSystem.cs`, `Rolling Snow/Assets/Scripts/UI/RankingEntryUI.cs`, `Rolling Snow/Assets/Scripts/UI/RankingPanelUI.cs`, `firebase/README.md`, `firebase/firebase.json`, `firebase/firestore.rules`, `firebase/firestore.strict.rules`, `firebase/functions/index.js` 외 19개
+
+## 2026-12-05 14:48 — 게임 흐름 수정: 튜토리얼 표시, 충돌 즉시 정지, 결과창 표시
+- **브랜치:** `fix/game-flow`
+- **무엇을:** 게임 씬을 바로 실행해도 GameManager가 생기게 함. 충돌하면 즉시 시간을 멈추고 터지는 애니메이션은 실제 시간으로 재생한 뒤 결과창 표시. 결과창이 처음 열릴 때 다시 숨겨지던 문제 수정. 튜토리얼 이벤트 중복 등록 방지. 결과창에 실패 원인 안내
+- **왜:** 사용자 보고: 튜토리얼이 안 나오고, 충돌 후 애니메이션이 끝날 때까지 계속 움직이고, 결과 화면이 열리지 않음
+- **어떻게:** GameManager 부트스트랩·BeginGameOver에서 timeScale=0, Player가 죽음 애니메이터를 UnscaledTime으로 바꿨다가 재시작 때 복원, ResultPanelUI 초기화와 표시 요청 분리. GameFlowRegressionTests 2개 추가. 문서 Rolling Snow/Docs/GameFlowFixes.md
+- **배운 점:** 튜토리얼이 안 보인 직접 원인은 이 PC의 완료 기록이 1로 저장돼 있던 것. 테스트가 PlayerPrefs를 바꾸면 반드시 저장·복원해야 함
+- **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`, `Rolling Snow/Assets/Scripts/Player.cs`, `Rolling Snow/Assets/Scripts/UI/FirstRunTutorial.cs`, `Rolling Snow/Assets/Scripts/UI/ResultPanelUI.cs`, `Rolling Snow/Assets/Tests/PlayMode/ScrollAndTutorialTests.cs`, `Rolling Snow/Assets/Tests/PlayMode/GameFlowRegressionTests.cs`, `Rolling Snow/Assets/Tests/PlayMode/GameFlowRegressionTests.cs.meta`, `Rolling Snow/Docs/GameFlowFixes.md`

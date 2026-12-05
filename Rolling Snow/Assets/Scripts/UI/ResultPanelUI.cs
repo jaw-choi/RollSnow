@@ -26,6 +26,8 @@ public class ResultPanelUI : MonoBehaviour
     [SerializeField] private Button restartButton;
     [SerializeField] private Button mainMenuButton;
     [SerializeField] private Button achievementButton;
+    [SerializeField] private TextMeshProUGUI retryStatusLabel;
+    [SerializeField] private TextMeshProUGUI failureHintLabel;
     [SerializeField] private GameObject noHeartsAlertRoot;
     [SerializeField] private float noHeartsAlertDuration = 0.5f;
 
@@ -68,17 +70,53 @@ public class ResultPanelUI : MonoBehaviour
 
     Coroutine resultRoutine;
     Coroutine noHeartsAlertRoutine;
+    bool initialized;
+    bool showRequested;
+    float nextRetryStatusTime;
+
+    void Update()
+    {
+        if (retryStatusLabel == null || Time.unscaledTime < nextRetryStatusTime) return;
+        nextRetryStatusTime = Time.unscaledTime + 1f;
+        RefreshRetryStatus();
+    }
+
+    void RefreshRetryStatus()
+    {
+        if (retryStatusLabel == null) return;
+        var status = HeartSystem.GetOrCreate().GetStatus();
+        bool korean = LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean;
+        if (failureHintLabel != null)
+        {
+            var player = FindAnyObjectByType<Player>();
+            bool boundary = player != null && player.LastFailureWasBoundary;
+            failureHintLabel.text = boundary
+                ? (korean ? "가장자리에 닿았어요 · 안쪽으로 방향을 바꿔보세요." : "Reached an edge · Turn toward the middle.")
+                : (korean ? "장애물에 부딪혔어요 · 미리 탭해 피하세요." : "Hit an obstacle · Tap earlier to turn away.");
+        }
+        retryStatusLabel.text = status.Current > 0
+            ? (korean ? $"남은 하트 {status.Current} · 다시 도전해 보세요!" : $"{status.Current} hearts left · Try again!")
+            : (korean ? $"다음 하트 {status.SecondsToNext / 60:00}:{status.SecondsToNext % 60:00} · 홈에서 확인하세요"
+                : $"Next heart {status.SecondsToNext / 60:00}:{status.SecondsToNext % 60:00} · Check Home");
+    }
 
     public enum ResultState { GameOver, Clear }
 
     void Awake()
     {
+        Initialize();
+        if (!showRequested) HideImmediate();
+    }
+
+    void Initialize()
+    {
+        if (initialized) return;
+        initialized = true;
         if (panelRoot == null)
             panelRoot = gameObject;
 
         RegisterWithGameManager();
         HookButtons(true);
-        HideImmediate();
     }
 
     void OnEnable()
@@ -135,10 +173,15 @@ public class ResultPanelUI : MonoBehaviour
 
     public void Show(float elapsedTime, ResultState state)
     {
+        showRequested = true;
+        Initialize();
+        if (!gameObject.activeSelf) gameObject.SetActive(true);
         if (panelRoot != null && !panelRoot.activeSelf)
             panelRoot.SetActive(true);
 
         SetNoHeartsAlert(false);
+
+        RefreshRetryStatus();
 
         if (titleLabel != null)
             titleLabel.text = state == ResultState.Clear ? GetClearTitle() : GetGameOverTitle();
@@ -157,6 +200,7 @@ public class ResultPanelUI : MonoBehaviour
 
     public void HideImmediate()
     {
+        showRequested = false;
         StopResultRoutine();
         StopNoHeartsAlertRoutine();
         SetNoHeartsAlert(false);
