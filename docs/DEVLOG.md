@@ -289,3 +289,11 @@
 - **어떻게:** SnowballJuice.cs(본체 그림은 숨기고 복사본만 움직임), PlayerController.Turned 이벤트, ScoreBasedCameraFollow.Shake, Player 충돌 시 PlayCrash. 회전은 그림에 바닥 그림자가 포함돼 있어 바닥 고정 통통 튀기로 대체. PlayMode 테스트 1개. 문서 docs/ai-ops/17_SNOWBALL_JUICE.md
 - **배운 점:** 그림자가 함께 그려진 스프라이트는 회전하면 그림자도 돈다. 바닥을 기준으로 늘였다 줄이면 그림자를 지키면서 움직임을 줄 수 있다
 - **변경 파일:** `Rolling Snow/Assets/Scripts/Player.cs`, `Rolling Snow/Assets/Scripts/PlayerController.cs`, `Rolling Snow/Assets/Scripts/ScoreBasedCameraFollow.cs`, `Rolling Snow/Assets/Tests/PlayMode/GameFlowRegressionTests.cs`, `docs/ai-ops/06_GAMEPLAY_PLAN.md`, `Rolling Snow/Assets/Scripts/SnowballJuice.cs`, `Rolling Snow/Assets/Scripts/SnowballJuice.cs.meta`, `docs/ai-ops/17_SNOWBALL_JUICE.md`, `docs/ai-ops/img/crash_chunks.jpg`
+
+## 2026-12-05 19:37 — 날짜 시드 맵: 그날은 모두 같은 맵, 바퀴마다 섞기, 쉬운 구간부터
+- **브랜치:** `feature/daily-map`
+- **무엇을:** 맵 구간 순서를 한국 날짜 시드로 정하고, 바퀴마다 다시 섞고, 장애물 수로 난이도를 계산해 첫 바퀴는 쉬운 구간부터, 이후 어려운 구간이 붙지 않게 함
+- **왜:** 사람마다 맵이 달라 랭킹이 불공정했고, 4개 구간이 같은 순서로 끝까지 반복됐음
+- **어떻게:** MapPlanner.cs(순수 로직), WorldScroller는 화면을 채울 만큼만 구간을 깔고 나머지는 끔, 구간 놓을 때 난수 상태 고정으로 아이템도 동일, MapPlannerTests 8개(시드 1,000개). 문서 docs/ai-ops/18_MAP_PLANNER.md
+- **배운 점:** 모두 같은 맵을 보장하려면 순서뿐 아니라 '몇 개를 깔지'도 카메라 위치와 무관해야 한다. 실제 반복 구간은 4개였다
+- **변경 파일:** `Rolling Snow/Assets/Scripts/WorldScroller.cs`, `docs/ai-ops/06_GAMEPLAY_PLAN.md`, `Rolling Snow/Assets/Scripts/MapPlanner.cs`, `Rolling Snow/Assets/Scripts/MapPlanner.cs.meta`, `Rolling Snow/Assets/Tests/Editor/MapPlannerTests.cs`, `Rolling Snow/Assets/Tests/Editor/MapPlannerTests.cs.meta`, `docs/ai-ops/18_MAP_PLANNER.md`
