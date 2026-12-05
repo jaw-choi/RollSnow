@@ -209,3 +209,11 @@
 - **어떻게:** RewardedAdProvider(AdMob 래퍼), AdFeedback(안내 문구), AdRewardCooldown(PlayerPrefs 대기 시간), RewardedAdManager 상태 정리, HeartRewardSample·NicknameChangeButton 연결. 문서 docs/ai-ops/10_REWARDED_ADS.md
 - **배운 점:** AdMob 콜백은 메인 스레드가 아니어서 MobileAdsEventExecutor로 넘겨야 UI를 안전하게 바꿀 수 있음
 - **변경 파일:** `Rolling Snow/Assets/Scripts/RewardedAdManager.cs`, `Rolling Snow/Assets/Scripts/UI/HeartRewardSample.cs`, `Rolling Snow/Assets/Scripts/UI/NicknameChangeButton.cs`, `Rolling Snow/Assets/Scripts/RewardedAdProvider.cs`, `Rolling Snow/Assets/Scripts/RewardedAdProvider.cs.meta`, `Rolling Snow/Assets/Scripts/UI/AdFeedback.cs`, `Rolling Snow/Assets/Scripts/UI/AdFeedback.cs.meta`, `Rolling Snow/Assets/Scripts/UI/AdRewardCooldown.cs`, `Rolling Snow/Assets/Scripts/UI/AdRewardCooldown.cs.meta`, `docs/ai-ops/10_REWARDED_ADS.md`
+
+## 2026-12-05 14:49 — UI 개선: 사용자 평가 반영, 둥근 박스, 30일 출석, 글자 겹침 수정
+- **브랜치:** `feature/ui-feedback`
+- **무엇을:** 첫 사용자 평가에 따라 장착 버튼 가림·상점 스크롤·골드 부족 안내·하단 메뉴 이름·튜토리얼 대비·조작 도움말·랭킹 빈 상태·결과 하트 안내 수정, 새 박스를 둥근 모양으로 통일, 스킨 설명을 한영 텍스트로 분리, 출석을 30일 주기로 변경(30일차 흑임자 스킨), 글자와 배경 장식 겹침 수정
+- **왜:** 처음 하는 사용자가 버튼이 가리거나 글자가 안 읽히고 무엇을 눌러야 할지 헷갈려 했음
+- **어떻게:** 씬·메뉴 프리팹 배치 수정, UI Readable Body 글자 재질, AchievementSummaryUI·PlayerReadability 추가, AttendanceService 30일 보상표, FeedbackUIRegressionTests 4개. 문서 Rolling Snow/Docs/FeedbackUIFixes.md
+- **배운 점:** 글자 겹침은 화면 전환이 끝난 뒤에 검사해야 오탐이 없음. 이미지에 박힌 글자는 언어별로 바꾸기 어려워 TMP 텍스트로 분리하는 편이 낫다
+- **변경 파일:** `Rolling Snow/Assets/Data/SkinCatalog.asset`, `Rolling Snow/Assets/Prefabs/1ShopMenu.prefab`, `Rolling Snow/Assets/Prefabs/2InventoryMenu.prefab`, `Rolling Snow/Assets/Prefabs/3HomeMenu.prefab`, `Rolling Snow/Assets/Prefabs/4AchieveMenu.prefab`, `Rolling Snow/Assets/Prefabs/5SettingMenu.prefab`, `Rolling Snow/Assets/Prefabs/Top bar.prefab`, `Rolling Snow/Assets/Scenes/01_MainMenu.unity`, `Rolling Snow/Assets/Scenes/02_Achievement.unity`, `Rolling Snow/Assets/Scenes/03_Shop.unity`, `Rolling Snow/Assets/Scenes/04_GameScene.unity`, `Rolling Snow/Assets/Scenes/05_Inventory.unity`, `Rolling Snow/Assets/Scenes/06_Settings.unity`, `Rolling Snow/Assets/Scripts/Attendance/AttendanceService.cs`, `Rolling Snow/Assets/Scripts/Attendance/AttendanceUI.cs` 외 14개

@@ -25,6 +25,10 @@ public class SkinInventoryUI : MonoBehaviour
     [SerializeField] private Color32 lockedPreviewTint = new Color32(75, 75, 75, 255);
     [SerializeField] private GameObject lockedRoot;
 
+    [Header("Readable description")]
+    [SerializeField] private TextMeshProUGUI descriptionTitle;
+    [SerializeField] private TextMeshProUGUI descriptionBody;
+
     [Header("Apply")]
     [SerializeField] private Button applyButton;
     [SerializeField] private TextMeshProUGUI applyButtonLabel;
@@ -39,6 +43,7 @@ public class SkinInventoryUI : MonoBehaviour
     [SerializeField] private Sprite applyLockedSpriteKorean;
     [SerializeField] private Sprite applyLockedSpriteEnglish;
     [SerializeField] private bool hideApplyTextWhenSprite = true;
+    [SerializeField] private bool useTextApplyButton = true;
     [SerializeField] private string applyText = "Apply";
     [SerializeField] private string equippedText = "Equipped";
     [SerializeField] private string lockedText = "Locked";
@@ -201,6 +206,20 @@ public class SkinInventoryUI : MonoBehaviour
                 statusLabel.text = LocalizationUtility.Resolve(equippedTextLocalized, equippedText);
             else
                 statusLabel.text = LocalizationUtility.Resolve(ownedTextLocalized, ownedText);
+            int ownedCount = 0;
+            int totalCount = catalog != null && catalog.skins != null ? catalog.skins.Length : 0;
+            if (catalog != null && catalog.skins != null)
+                for (int i = 0; i < catalog.skins.Length; i++)
+                    if (SkinStorage.IsUnlocked(SkinStorage.GetSkinId(catalog.skins[i], i), catalog.GetDefaultSkinId(), catalog.unlockPrefix))
+                        ownedCount++;
+            bool korean = LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean;
+            bool attendanceSkin = catalog != null && catalog.skins != null && currentIndex < catalog.skins.Length
+                && SkinStorage.GetSkinId(catalog.skins[currentIndex], currentIndex) == AttendanceService.DefaultDay7SkinId;
+            statusLabel.text = owned
+                ? (korean ? $"보유 스킨 {ownedCount}/{totalCount}" : $"Collected {ownedCount}/{totalCount}")
+                : attendanceSkin
+                    ? (korean ? "획득처 · 상점 또는 30일 출석" : "Winter Gifts or a 30-day streak")
+                    : (korean ? "획득처 · 상점의 겨울 선물" : "Available in Winter Gifts");
         }
 
         if (statusImage != null)
@@ -228,9 +247,20 @@ public class SkinInventoryUI : MonoBehaviour
     void UpdateApplyVisual(bool owned, bool isEquipped)
     {
         if (applyButtonLabel != null)
-            applyButtonLabel.text = owned && isEquipped
-                ? LocalizationUtility.Resolve(equippedTextLocalized, equippedText)
+            applyButtonLabel.text = !owned
+                ? LocalizationUtility.Resolve(lockedTextLocalized, lockedText)
+                : isEquipped ? LocalizationUtility.Resolve(equippedTextLocalized, equippedText)
                 : LocalizationUtility.Resolve(applyTextLocalized, applyText);
+
+        if (useTextApplyButton && applyButtonImage != null && applyButtonLabel != null)
+        {
+            applyButtonImage.enabled = true;
+            UIRoundedStyle.Apply(applyButtonImage);
+            applyButtonImage.color = owned && !isEquipped
+                ? new Color32(249, 184, 115, 255) : new Color32(244, 228, 203, 255);
+            applyButtonLabel.gameObject.SetActive(true);
+            return;
+        }
 
         if (applyButtonImage != null)
         {
@@ -275,6 +305,13 @@ public class SkinInventoryUI : MonoBehaviour
         string equippedId = SkinStorage.GetEquippedSkinId(defaultId, catalog.equippedKey);
         bool owned = SkinStorage.IsUnlocked(skinId, defaultId, catalog.unlockPrefix);
         bool isEquipped = skinId == equippedId;
+
+        if (descriptionTitle != null)
+            descriptionTitle.text = entry != null
+                ? LocalizationUtility.Resolve(entry.previewName, SkinStorage.GetSkinDisplayName(entry)) : string.Empty;
+        if (descriptionBody != null)
+            descriptionBody.text = entry != null
+                ? LocalizationUtility.Resolve(entry.description, string.Empty) : string.Empty;
 
         if (previewImage != null)
         {

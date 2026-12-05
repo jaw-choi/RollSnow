@@ -15,11 +15,18 @@ public class AttendanceUI : MonoBehaviour
     [Header("Panel")]
     [SerializeField] private GameObject attendancePanel;
     [SerializeField] private Button claimButton;
+    [SerializeField] private TMPro.TextMeshProUGUI claimButtonLabel;
     [SerializeField] private Button attendancePanelSelfCloseButton;
 
     [Header("Slots")]
     [SerializeField] private Transform slotsRoot;
-    [SerializeField] private GameObject[] slotRoots = new GameObject[7];
+    [SerializeField] private GameObject[] slotRoots = new GameObject[AttendanceService.CycleLength];
+    [SerializeField] private TMPro.TextMeshProUGUI[] dayLabels;
+    [SerializeField] private TMPro.TextMeshProUGUI[] rewardLabels;
+    [SerializeField] private TMPro.TextMeshProUGUI[] stateLabels;
+    [SerializeField] private TMPro.TextMeshProUGUI cycleStatusLabel;
+    [SerializeField] private TMPro.TextMeshProUGUI todayRewardLabel;
+    [SerializeField] private ScrollRect daysScroll;
     [SerializeField] private string claimedMarkerName = "Claimed";
     [SerializeField] private string claimedCircleImageName = "ClaimedCircle";
     [SerializeField] private Sprite claimedCircleSprite;
@@ -39,6 +46,7 @@ public class AttendanceUI : MonoBehaviour
     [SerializeField] private Sprite rewardPopupAltSpriteKorean;
     [SerializeField] private Sprite rewardPopupAltSpriteEnglish;
     [SerializeField] private Button rewardPopupSelfCloseButton;
+    [SerializeField] private TMPro.TextMeshProUGUI rewardSummaryLabel;
 
     [Header("Debug")]
     [SerializeField] private Button debugClaimTodayButton;
@@ -74,8 +82,16 @@ public class AttendanceUI : MonoBehaviour
 
     void OnEnable()
     {
+        if (SettingsManager.Instance != null) SettingsManager.Instance.LanguageChanged += OnLanguageChanged;
         RefreshAll();
     }
+
+    void OnDisable()
+    {
+        if (SettingsManager.Instance != null) SettingsManager.Instance.LanguageChanged -= OnLanguageChanged;
+    }
+
+    void OnLanguageChanged(GameLanguage language) => RefreshAll();
 
     void OnApplicationFocus(bool hasFocus)
     {
@@ -94,6 +110,12 @@ public class AttendanceUI : MonoBehaviour
         if (attendancePanel != null)
             attendancePanel.SetActive(true);
         RefreshAll();
+        if (daysScroll != null)
+        {
+            Canvas.ForceUpdateCanvases();
+            int index = service.HasClaimedToday() ? service.GetPreviousClaimIndex() : service.GetCurrentCycleIndex();
+            daysScroll.verticalNormalizedPosition = 1f - (index / 3) / 9f;
+        }
     }
 
     public void OnClosePanelClicked()
@@ -257,7 +279,7 @@ public class AttendanceUI : MonoBehaviour
         if (slotsRoot == null)
             return Array.Empty<GameObject>();
 
-        int count = Mathf.Min(7, slotsRoot.childCount);
+        int count = Mathf.Min(AttendanceService.CycleLength, slotsRoot.childCount);
         var roots = new GameObject[count];
         for (int i = 0; i < count; i++)
             roots[i] = slotsRoot.GetChild(i).gameObject;
@@ -277,6 +299,13 @@ public class AttendanceUI : MonoBehaviour
 
         bool canClaim = service.IsClaimableToday();
         claimButton.interactable = !isProcessing && canClaim;
+        if (claimButtonLabel != null)
+        {
+            bool korean = LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean;
+            claimButtonLabel.text = canClaim
+                ? (korean ? "오늘 보상 받기" : "Claim today's gift")
+                : (korean ? "오늘 보상 받음" : "Claimed today");
+        }
     }
 
     void RefreshSlots()
@@ -287,6 +316,14 @@ public class AttendanceUI : MonoBehaviour
         int claimedCount = service.GetClaimedCountInCycle();
         bool claimedToday = service.HasClaimedToday();
         int highlightIndex = claimedToday ? service.GetPreviousClaimIndex() : service.GetCurrentCycleIndex();
+        bool korean = LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean;
+        if (cycleStatusLabel != null)
+            cycleStatusLabel.text = service.WasStreakBroken
+                ? (korean ? "연속 출석 중단 · 오늘은 다시 1일차" : "Streak ended · Restart at day 1")
+                : (korean ? $"이번 주기 {claimedCount}/30일 수령" : $"This cycle: {claimedCount}/30 claimed");
+        if (todayRewardLabel != null)
+            todayRewardLabel.text = (korean ? $"오늘 {highlightIndex + 1}일차 · " : $"Today: day {highlightIndex + 1} · ")
+                + service.GetRewardDisplayForDay(highlightIndex).Replace("\n", " · ");
 
         for (int i = 0; i < slotCache.Length; i++)
         {
@@ -296,6 +333,19 @@ public class AttendanceUI : MonoBehaviour
 
             if (slot.root != null && !slot.root.activeSelf)
                 slot.root.SetActive(true);
+            if (dayLabels != null && i < dayLabels.Length && dayLabels[i] != null)
+                dayLabels[i].text = korean ? $"{i + 1}일차" : $"Day {i + 1}";
+            if (rewardLabels != null && i < rewardLabels.Length && rewardLabels[i] != null)
+                rewardLabels[i].text = service.GetRewardDisplayForDay(i);
+            if (stateLabels != null && i < stateLabels.Length && stateLabels[i] != null)
+                stateLabels[i].text = i < claimedCount ? (korean ? "수령 완료" : "Claimed")
+                    : i == highlightIndex ? (korean ? "오늘" : "Today")
+                    : (i + 1) % 7 == 0 || i == 29 ? (korean ? "특별 보상" : "Bonus") : "";
+            var background = slot.root != null ? slot.root.GetComponent<Image>() : null;
+            if (background != null && dayLabels != null && dayLabels.Length == AttendanceService.CycleLength)
+                background.color = i < claimedCount ? new Color32(204,213,191,255)
+                    : i == highlightIndex ? new Color32(249,184,115,255)
+                    : (i + 1) % 7 == 0 || i == 29 ? new Color32(242,212,165,255) : new Color32(244,228,203,255);
 
             if (slot.claimedMarker != null)
                 slot.claimedMarker.SetActive(i < claimedCount);
@@ -335,6 +385,20 @@ public class AttendanceUI : MonoBehaviour
     {
         if (rewardPopup == null)
             return;
+
+        if (rewardSummaryLabel != null)
+        {
+            bool korean = LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean;
+            string text = korean ? $"{result.dayIndex + 1}일차 보상 받았어요!\n\n{result.gold} 골드" : $"Day {result.dayIndex + 1} gift claimed!\n\n{result.gold} gold";
+            if (result.hearts > 0) text += korean ? $"\n하트 +{result.hearts}" : $"\n+{result.hearts} hearts";
+            if (!string.IsNullOrEmpty(result.skinId)) text += korean ? "\n흑임자 눈덩이 스킨" : "\nBlack Sesame Snowball skin";
+            if (result.usedGoldInsteadOfSkin) text += korean ? "\n스킨 보유로 200G 추가 포함" : "\nIncludes 200G for an owned skin";
+            rewardSummaryLabel.text = text;
+            pendingPopupSprite = null;
+            if (rewardPopupTargetImage != null) rewardPopupTargetImage.gameObject.SetActive(false);
+            SetRewardPopupVisible(true);
+            return;
+        }
 
         Sprite primary = GetRewardPopupSpriteForResult(result, out Sprite secondary);
         if (primary == null && secondary != null)
