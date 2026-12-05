@@ -58,6 +58,34 @@ public class ScrollAndTutorialTests
         }
     }
 
+    // 스크롤하면 내용이 눈 지붕(제목) 밑으로 들어가야 하고, 안내 문구는 목록과 함께 움직여야 한다(2026-12-06)
+    [UnityTest]
+    [TestCase("02_Achievement", "AchievementTitle", "AchievementHint", ExpectedResult = null)]
+    [TestCase("03_Shop", "ShopTitle", "GiftContentsHint", ExpectedResult = null)]
+    public IEnumerator ScrollViews_ContentGoesUnderTitle_AndHintScrolls(string sceneName, string titleName, string hintName)
+    {
+        SceneManager.LoadScene(sceneName);
+        yield return null;
+        yield return new WaitForSecondsRealtime(0.5f);
+
+        var scroll = GameObject.Find("Canvas/Scroll View").GetComponent<ScrollRect>();
+        var title = GameObject.Find("Canvas/" + titleName);
+        Assert.IsNotNull(title, $"{sceneName}: 제목이 Canvas 바로 아래에 없음");
+        Assert.Greater(title.transform.GetSiblingIndex(), scroll.transform.GetSiblingIndex(), "제목이 스크롤 내용보다 먼저 그려짐(내용이 제목을 덮음)");
+
+        var hint = GameObject.Find(hintName);
+        Assert.IsNotNull(hint, $"{sceneName}: 안내 문구 없음");
+        Assert.IsTrue(hint.transform.IsChildOf(scroll.content), "안내 문구가 스크롤 내용 밖에 고정돼 목록을 가림");
+
+        // 스크롤 영역 위쪽이 제목 그림 아래쪽(고드름)보다 위에 있어야 직선으로 잘려 보이지 않는다
+        var corners = new Vector3[4];
+        ((RectTransform)scroll.transform).GetWorldCorners(corners);
+        float scrollTop = corners[1].y;
+        ((RectTransform)title.transform).GetWorldCorners(corners);
+        float titleBottom = corners[0].y;
+        Assert.Greater(scrollTop, titleBottom, "스크롤 영역이 눈 지붕 아래에서 시작함");
+    }
+
     [UnityTest]
     public IEnumerator Tutorial_FreezesThenResumesOnTap()
     {
