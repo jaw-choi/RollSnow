@@ -36,6 +36,16 @@ service cloud.firestore {
     }
 
     // 그 밖의 경로는 클라이언트 접근 금지.
+    // Weekly competition is server-written. Closed results and receipts cannot be edited by players.
+    match /leaderboards/{boardId}/weekly/{weekKey}/entries/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /leaderboards/{boardId}/winners/{weekKey} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

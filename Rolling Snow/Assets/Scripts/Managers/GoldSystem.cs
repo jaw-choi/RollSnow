@@ -112,6 +112,19 @@ public class GoldSystem : MonoBehaviour
         return true;
     }
 
+    // Save the server receipt and local inventory together before notifying listeners.
+    public bool ApplyRankPrizeOnce(string receiptKey, int gold, string skin)
+    {
+        Initialize();
+        if (string.IsNullOrEmpty(receiptKey) || PlayerPrefs.HasKey(receiptKey)) return false;
+        currentGold = (int)Math.Min(maxGold, (long)currentGold + Math.Max(0, gold));
+        if (!string.IsNullOrEmpty(skin)) SkinStorage.Unlock(skin, SkinStorage.DefaultUnlockPrefix);
+        PlayerPrefs.SetInt(receiptKey, 1);
+        SaveState();
+        Notify();
+        return true;
+    }
+
     public void ResetGold()
     {
         SetGold(startingGold);

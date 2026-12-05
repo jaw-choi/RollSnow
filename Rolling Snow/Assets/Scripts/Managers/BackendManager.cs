@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -138,6 +138,7 @@ public class BackendManager : MonoBehaviour
         if (GameManager.Instance == null)
             return;
 
+        GameManager.Instance.RunScoreRecorded += HandleRunScoreRecorded;
         GameManager.Instance.HighScoreUpdated += HandleHighScoreUpdated;
         isHookedToGameManager = true;
     }
@@ -148,7 +149,10 @@ public class BackendManager : MonoBehaviour
             return;
 
         if (GameManager.Instance != null)
+        {
+            GameManager.Instance.RunScoreRecorded -= HandleRunScoreRecorded;
             GameManager.Instance.HighScoreUpdated -= HandleHighScoreUpdated;
+        }
 
         isHookedToGameManager = false;
     }
@@ -328,7 +332,7 @@ public class BackendManager : MonoBehaviour
         if (HasNickname)
         {
             Log($"{LogTag} Sync rank entry on login.");
-            StartCoroutine(BackendRank.Instance.RankInsert(GetLocalHighScore()));
+            StartCoroutine(BackendRank.Instance.RankInsert(BackendRank.Instance.GetLocalWeekBest()));
         }
 
         RequireNicknameIfMissing();
@@ -388,8 +392,12 @@ public class BackendManager : MonoBehaviour
         if (!IsLoggedIn)
             return;
 
-        StartCoroutine(BackendRank.Instance.RankInsert(score));
         RequestRankingAutoOpen();
+    }
+
+    void HandleRunScoreRecorded(int score)
+    {
+        if (IsLoggedIn) StartCoroutine(BackendRank.Instance.RankInsert(score));
     }
 
     public void RequestNicknameUpdate(string nickname, Action<bool, string> onComplete)
@@ -461,7 +469,7 @@ public class BackendManager : MonoBehaviour
     {
         Log($"{LogTag} Nickname side-effect sync begin.");
         // 사용자 문서의 닉네임은 UpdateNickname에서 이미 기록됨. 랭킹 항목만 새 닉네임으로 다시 쓴다.
-        yield return BackendRank.Instance.RankInsert(GetLocalHighScore(), force: true);
+        yield return BackendRank.Instance.RankInsert(BackendRank.Instance.GetLocalWeekBest(), force: true);
         RankingPanelUI.NotifyLocalNicknameUpdated(UserId, nickname);
         NicknameChanged?.Invoke(nickname);
         Log($"{LogTag} Nickname side-effect sync end.");

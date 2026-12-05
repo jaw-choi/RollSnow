@@ -6,7 +6,7 @@
     {
       "source": "functions",
       "codebase": "rollsnow-ai-ops",
-      "runtime": "nodejs20"
+      "runtime": "nodejs22"
     }
   ],
   "emulators": {

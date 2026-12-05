@@ -32,8 +32,8 @@ public class RankingEntryUI : MonoBehaviour
                 highlightImage.color = highlightColor;
         }
         
-        // Show reward image for ranks 1, 2, 3
-        ShowRewardImageForRank(rank);
+        // Weekly prizes are described by the live schedule, not the old daily 300/200/100 gold art.
+        if (rewardImage != null) rewardImage.gameObject.SetActive(false);
     }
 
     void ShowRewardImageForRank(int rank)

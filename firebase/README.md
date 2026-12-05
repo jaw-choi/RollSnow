@@ -1,11 +1,12 @@
 # Firebase 서버 쪽 (규칙·함수)
 
-Firebase 프로젝트: `rolling-snow-c6ee7`. **아직 아무것도 배포하지 않았습니다.** 배포는 아래 순서대로, 감독관 확인 후 진행합니다.
+Firebase 프로젝트: `rolling-snow-c6ee7`. **2026-12-04 주간 랭킹 함수 3개와 전환기 보안 규칙을 운영에 배포했습니다.** 배포 및 운영 검증 결과는 [주간 랭킹 기록](../Rolling%20Snow/Docs/WeeklyRanking.md)에 정리했습니다. 아래의 단계별 전환 절차는 기존 앱과의 호환을 위한 참고입니다.
 
 ## 들어 있는 것
 
 | 파일 | 내용 | 검증 |
 |---|---|---|
+| 주간 랭킹 함수 | `submitScore`, `WeeklyRankReward`, `settleWeeklyRank` — Node.js 22, us-central1 | 임시 계정 2개로 운영 호출 확인 및 테스트 데이터 정리 완료 |
 | `firestore.rules` | 전환기 규칙. 지금 출시된 앱과 호환되면서 남의 항목 쓰기, 점수 하락, 이상값, 추가 필드, 날짜 위조, 삭제를 막음 | 에뮬레이터 테스트 9/9 통과 |
 | `firestore.strict.rules` | 최종 규칙. 랭킹·점수 쓰기는 함수만 가능 | 에뮬레이터 테스트 8/8 통과 |
 | `functions/` | `submitScore` 함수 (검증, 역대 최고점 유지, 3초 연속 제출 제한, App Check 옵션). 기존 `DailyRankReward`와 codebase를 분리 | 검증 로직 단위 테스트 6/6, 모듈 로드 확인. 실제 호출은 미검증 |

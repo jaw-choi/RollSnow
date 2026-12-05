@@ -85,3 +85,15 @@ test("규칙에 없는 경로는 거부", async () => {
   await assertFails(getDoc(doc(as("a"), "rewards/a")));
   await assertFails(setDoc(doc(as("a"), "rewards/a"), { gold: 999 }));
 });
+
+test("주간 점수와 보상 영수증은 로그인 조회만 허용", async () => {
+  const weekly = `leaderboards/${BOARD}/weekly/20261130/entries/a`;
+  const receipt = `leaderboards/${BOARD}/winners/20261130`;
+  await seed(weekly, { uid: "a", weekKey: "20261130", nickname: "a", score: 100 });
+  await seed(receipt, { uid: "a", weekKey: "20261130", claimed: false });
+  await assertSucceeds(getDoc(doc(as("b"), weekly)));
+  await assertSucceeds(getDoc(doc(as("b"), receipt)));
+  await assertFails(getDoc(doc(anon(), receipt)));
+  await assertFails(setDoc(doc(as("a"), weekly), { score: 999 }, { merge: true }));
+  await assertFails(setDoc(doc(as("a"), receipt), { claimed: true }, { merge: true }));
+});
