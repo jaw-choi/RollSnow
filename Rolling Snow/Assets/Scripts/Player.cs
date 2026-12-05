@@ -55,6 +55,7 @@ public class Player : MonoBehaviour
     AnimatorCullingMode deathAnimatorPreviousCullingMode;
     bool deathAnimatorModeChanged;
     Animator defaultDeathEffectAnimator;
+    SnowballJuice juice;
 
     void Awake()
     {
@@ -76,6 +77,9 @@ public class Player : MonoBehaviour
             invincibility = gameObject.AddComponent<PlayerInvincibility>();
         if (invincibility != null)
             invincibility.SetSpriteRoot(spriteRoot);
+        juice = GetComponent<SnowballJuice>();
+        if (juice == null)
+            juice = gameObject.AddComponent<SnowballJuice>();
 
         if (GameManager.Instance != null)
         {
@@ -315,6 +319,8 @@ public class Player : MonoBehaviour
         }
 
         isDying = true;
+        if (!boundary && juice != null)
+            juice.PlayCrash(); // 장애물 충돌: 화면 흔들림 + 눈 조각
 
         if (GameManager.Instance != null)
         {

@@ -105,4 +105,39 @@ public class GameFlowRegressionTests
         Assert.AreEqual("01_MainMenu", SceneManager.GetActiveScene().name);
         Assert.AreEqual(1f, Time.timeScale);
     }
+
+    // 눈덩이 손맛 효과: 통통 튀어도 바닥(그려진 그림자)은 제자리, 충돌하면 눈 조각이 튀었다가 사라진다
+    [UnityTest]
+    public IEnumerator SnowballJuice_BounceKeepsBottom_AndCrashScattersSnow()
+    {
+        PlayerPrefs.SetInt("Tutorial.TapToTurn.Done", 1);
+        SceneManager.LoadScene("04_GameScene");
+        yield return null;
+        yield return null;
+        var player = Find("Player");
+        var bounce = player.transform.Find("JuiceSquash/JuiceBounce");
+        Assert.IsNotNull(bounce, "Effect copy of the snowball sprite is missing");
+        var source = player.GetComponent<SpriteRenderer>();
+        var copy = bounce.GetComponent<SpriteRenderer>();
+        Assert.IsTrue(source.forceRenderingOff, "Original sprite must not draw on top of the effect copy");
+        for (int i = 0; i < 30; i++)
+        {
+            yield return null;
+            Assert.AreEqual(source.bounds.min.y, copy.bounds.min.y, 0.001f, "Bottom of the snowball must stay put while bouncing");
+        }
+
+        player.SendMessage("TriggerGameOver");
+        yield return null;
+        Assert.Greater(CountCrashChunks(), 0, "Crash must scatter snow chunks");
+        yield return new WaitForSecondsRealtime(0.7f);
+        Assert.AreEqual(0, CountCrashChunks(), "Snow chunks must be cleaned up");
+    }
+
+    static int CountCrashChunks()
+    {
+        int count = 0;
+        foreach (var sr in Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+            if (sr.name == "CrashChunk") count++;
+        return count;
+    }
 }

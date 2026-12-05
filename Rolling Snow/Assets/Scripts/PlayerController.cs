@@ -4,6 +4,9 @@ using UnityEngine.InputSystem.EnhancedTouch;
 
 public class PlayerController : MonoBehaviour
 {
+    // 방향을 바꾼 순간(눈덩이 눌림 효과 등에서 사용)
+    public event System.Action Turned;
+
     public float moveSpeed = 1f;
     [Header("Speed Scaling")]
     [SerializeField] private float moveSpeedIncreasePerSecond = 0f;
@@ -224,6 +227,7 @@ public class PlayerController : MonoBehaviour
         currentFlipDuration = Mathf.Max(0.0001f, duration * Mathf.Max(0.01f, durationMultiplier));
         flipInProgress = true;
         EmitTurnBurst();
+        Turned?.Invoke();
         AudioManager.instance?.PlaySfx(AudioManager.Sfx.Curve);
         //AudioManager.instance.BoostMusic(0.4f, 0.2f);
     }
