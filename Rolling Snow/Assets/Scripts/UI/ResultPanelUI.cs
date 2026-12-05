@@ -180,6 +180,7 @@ public class ResultPanelUI : MonoBehaviour
             panelRoot.SetActive(true);
 
         SetNoHeartsAlert(false);
+        PlayPopIn();
 
         RefreshRetryStatus();
 
@@ -198,12 +199,71 @@ public class ResultPanelUI : MonoBehaviour
             timeLabel.text = string.Format(GetTimeFormat(), FormatTime(elapsedTime));
     }
 
+    // 결과창이 툭 튀어나오지 않게: 살짝 작고 투명한 상태에서 0.3초 동안 커지며 나타난다(게임이 멈춰 있어 실제 시간 사용)
+    const float PopInSeconds = 0.3f;
+    Vector3 restScale;
+    bool restScaleKnown;
+    Coroutine popInRoutine;
+
+    // 결과창이 떠 있는 동안 화면 위 점수·거리·코인 표시를 숨긴다(결과창 제목과 겹치고, 같은 값이 결과창 안에 있음)
+    static readonly string[] HudNames = { "ScoreUI", "DistanceUI", "CoinUI" };
+    readonly System.Collections.Generic.List<GameObject> hiddenHud = new System.Collections.Generic.List<GameObject>();
+
+    void SetHudHidden(bool hidden)
+    {
+        if (hidden)
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            foreach (Transform child in canvas.rootCanvas.transform)
+            {
+                if (System.Array.IndexOf(HudNames, child.name) < 0 || !child.gameObject.activeSelf) continue;
+                child.gameObject.SetActive(false);
+                hiddenHud.Add(child.gameObject);
+            }
+        }
+        else
+        {
+            foreach (var go in hiddenHud) if (go != null) go.SetActive(true);
+            hiddenHud.Clear();
+        }
+    }
+
+    void PlayPopIn()
+    {
+        SetHudHidden(true);
+        var target = panelRoot != null ? panelRoot.transform : transform;
+        if (!restScaleKnown) { restScale = target.localScale; restScaleKnown = true; }
+        var group = target.GetComponent<CanvasGroup>();
+        if (group == null) group = target.gameObject.AddComponent<CanvasGroup>();
+        if (popInRoutine != null) StopCoroutine(popInRoutine);
+        popInRoutine = StartCoroutine(PopIn(target, group));
+    }
+
+    IEnumerator PopIn(Transform target, CanvasGroup group)
+    {
+        for (float t = 0f; t < PopInSeconds; t += Time.unscaledDeltaTime)
+        {
+            float k = t / PopInSeconds;
+            float back = 1f + 2.2f * Mathf.Pow(k - 1f, 3f) + 1.2f * Mathf.Pow(k - 1f, 2f); // 살짝 넘쳤다가 제자리(ease-out-back)
+            target.localScale = restScale * Mathf.LerpUnclamped(0.85f, 1f, back);
+            group.alpha = Mathf.Clamp01(k * 2f);
+            yield return null;
+        }
+        target.localScale = restScale;
+        group.alpha = 1f;
+        popInRoutine = null;
+    }
+
     public void HideImmediate()
     {
         showRequested = false;
         StopResultRoutine();
         StopNoHeartsAlertRoutine();
         SetNoHeartsAlert(false);
+        if (popInRoutine != null) { StopCoroutine(popInRoutine); popInRoutine = null; }
+        SetHudHidden(false);
+        if (restScaleKnown) (panelRoot != null ? panelRoot.transform : transform).localScale = restScale;
         if (panelRoot != null && panelRoot.activeSelf)
             panelRoot.SetActive(false);
     }
