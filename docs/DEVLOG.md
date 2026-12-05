@@ -217,3 +217,11 @@
 - **어떻게:** 씬·메뉴 프리팹 배치 수정, UI Readable Body 글자 재질, AchievementSummaryUI·PlayerReadability 추가, AttendanceService 30일 보상표, FeedbackUIRegressionTests 4개. 문서 Rolling Snow/Docs/FeedbackUIFixes.md
 - **배운 점:** 글자 겹침은 화면 전환이 끝난 뒤에 검사해야 오탐이 없음. 이미지에 박힌 글자는 언어별로 바꾸기 어려워 TMP 텍스트로 분리하는 편이 낫다
 - **변경 파일:** `Rolling Snow/Assets/Data/SkinCatalog.asset`, `Rolling Snow/Assets/Prefabs/1ShopMenu.prefab`, `Rolling Snow/Assets/Prefabs/2InventoryMenu.prefab`, `Rolling Snow/Assets/Prefabs/3HomeMenu.prefab`, `Rolling Snow/Assets/Prefabs/4AchieveMenu.prefab`, `Rolling Snow/Assets/Prefabs/5SettingMenu.prefab`, `Rolling Snow/Assets/Prefabs/Top bar.prefab`, `Rolling Snow/Assets/Scenes/01_MainMenu.unity`, `Rolling Snow/Assets/Scenes/02_Achievement.unity`, `Rolling Snow/Assets/Scenes/03_Shop.unity`, `Rolling Snow/Assets/Scenes/04_GameScene.unity`, `Rolling Snow/Assets/Scenes/05_Inventory.unity`, `Rolling Snow/Assets/Scenes/06_Settings.unity`, `Rolling Snow/Assets/Scripts/Attendance/AttendanceService.cs`, `Rolling Snow/Assets/Scripts/Attendance/AttendanceUI.cs` 외 14개
+
+## 2026-12-05 14:50 — 기획 문서: 성장·업그레이드·스킨 능력 (미적용)
+- **브랜치:** `docs/growth-plan`
+- **무엇을:** 한 판 안에서 빨라지고 커지는 성장, 시작 속도·보너스 점수 업그레이드, 스킨별 특수 능력 기획안
+- **왜:** 사용자가 방향을 정했지만 지금 게임에는 적용하지 말고 기획만 남기라고 함
+- **어떻게:** docs/ai-ops/09_GROWTH_UPGRADES_SKINS_PLAN.md. 수치와 능력은 제안이며 확정값이 아님
+- **배운 점:** 속도 업그레이드는 난이도와 점수 효율을 함께 올리므로 상한과 랭킹 공정성을 같이 정해야 함
+- **변경 파일:** `docs/ai-ops/09_GROWTH_UPGRADES_SKINS_PLAN.md`
