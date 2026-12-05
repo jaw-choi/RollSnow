@@ -40,12 +40,14 @@ public class AttendanceService
     private AttendanceData data;
     private HashSet<string> ownedSkins;
     readonly Func<DateTime> kstNow;
+    readonly bool usesTrustedClock;
 
     public string Day7SkinId { get; set; } = DefaultDay7SkinId;
     public string SkinUnlockPrefix { get; set; } = DefaultSkinUnlockPrefix;
 
     public AttendanceService(string day7SkinId = null, Func<DateTime> kstNow = null)
     {
+        usesTrustedClock = kstNow == null;
         this.kstNow = kstNow ?? GetKstNow;
         if (!string.IsNullOrEmpty(day7SkinId))
             Day7SkinId = day7SkinId;
@@ -72,8 +74,12 @@ public class AttendanceService
         return !string.IsNullOrEmpty(data.lastClaimDate) && data.lastClaimDate == today;
     }
 
+    // 폰 시계를 뒤로 돌린 상태(인터넷 시간 없음)면 출석을 막는다
+    public bool ClockRolledBack => usesTrustedClock && TrustedClock.ClockRolledBack;
+
     public bool IsClaimableToday()
     {
+        if (ClockRolledBack) return false;
         return !TryParseDate(data.lastClaimDate, out DateTime last) || last < kstNow().Date;
     }
 
@@ -269,7 +275,7 @@ public class AttendanceService
 
     public static DateTime GetKstNow()
     {
-        DateTime utc = DateTime.UtcNow;
+        DateTime utc = TrustedClock.UtcNow; // 인터넷 시간 우선(폰 시계 조작 방지)
         try
         {
             var tz = TimeZoneInfo.FindSystemTimeZoneById("Korea Standard Time");
