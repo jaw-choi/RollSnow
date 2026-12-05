@@ -201,3 +201,11 @@
 - **어떻게:** GameManager 부트스트랩·BeginGameOver에서 timeScale=0, Player가 죽음 애니메이터를 UnscaledTime으로 바꿨다가 재시작 때 복원, ResultPanelUI 초기화와 표시 요청 분리. GameFlowRegressionTests 2개 추가. 문서 Rolling Snow/Docs/GameFlowFixes.md
 - **배운 점:** 튜토리얼이 안 보인 직접 원인은 이 PC의 완료 기록이 1로 저장돼 있던 것. 테스트가 PlayerPrefs를 바꾸면 반드시 저장·복원해야 함
 - **변경 파일:** `Rolling Snow/Assets/Scripts/GameManager.cs`, `Rolling Snow/Assets/Scripts/Player.cs`, `Rolling Snow/Assets/Scripts/UI/FirstRunTutorial.cs`, `Rolling Snow/Assets/Scripts/UI/ResultPanelUI.cs`, `Rolling Snow/Assets/Tests/PlayMode/ScrollAndTutorialTests.cs`, `Rolling Snow/Assets/Tests/PlayMode/GameFlowRegressionTests.cs`, `Rolling Snow/Assets/Tests/PlayMode/GameFlowRegressionTests.cs.meta`, `Rolling Snow/Docs/GameFlowFixes.md`
+
+## 2026-12-05 14:48 — 보상형 광고: 상태별 안내, 대기 시간 저장, 중복 보상 방지
+- **브랜치:** `feature/rewarded-ads`
+- **무엇을:** 광고 준비 중·실패·진행 중·중도 종료·보상 받음을 문구로 안내, 하트/골드 버튼별 대기 시간을 기기에 저장, 중복 완료·중도 닫기·실패·화면 이동에도 보상이 한 번만 들어가게 함, AdMob 호출을 인터페이스로 분리
+- **왜:** 광고가 준비되지 않았을 때 반응이 없거나 대기 시간이 화면 이동으로 초기화되는 등 사용자가 헷갈렸음
+- **어떻게:** RewardedAdProvider(AdMob 래퍼), AdFeedback(안내 문구), AdRewardCooldown(PlayerPrefs 대기 시간), RewardedAdManager 상태 정리, HeartRewardSample·NicknameChangeButton 연결. 문서 docs/ai-ops/10_REWARDED_ADS.md
+- **배운 점:** AdMob 콜백은 메인 스레드가 아니어서 MobileAdsEventExecutor로 넘겨야 UI를 안전하게 바꿀 수 있음
+- **변경 파일:** `Rolling Snow/Assets/Scripts/RewardedAdManager.cs`, `Rolling Snow/Assets/Scripts/UI/HeartRewardSample.cs`, `Rolling Snow/Assets/Scripts/UI/NicknameChangeButton.cs`, `Rolling Snow/Assets/Scripts/RewardedAdProvider.cs`, `Rolling Snow/Assets/Scripts/RewardedAdProvider.cs.meta`, `Rolling Snow/Assets/Scripts/UI/AdFeedback.cs`, `Rolling Snow/Assets/Scripts/UI/AdFeedback.cs.meta`, `Rolling Snow/Assets/Scripts/UI/AdRewardCooldown.cs`, `Rolling Snow/Assets/Scripts/UI/AdRewardCooldown.cs.meta`, `docs/ai-ops/10_REWARDED_ADS.md`
