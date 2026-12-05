@@ -33,6 +33,13 @@ public class LocalizedText : MonoBehaviour
         Apply(language);
     }
 
+    // 코드로 만든 글자(예: 복제한 버튼)의 문구를 바꿀 때 사용
+    public void SetText(LocalizedString value)
+    {
+        text = value;
+        Apply();
+    }
+
     public void Apply()
     {
         Apply(LocalizationUtility.GetCurrentLanguage());

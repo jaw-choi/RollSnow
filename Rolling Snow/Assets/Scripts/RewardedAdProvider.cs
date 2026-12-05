@@ -16,7 +16,9 @@ public interface IRewardedAdProvider
 }
 public sealed class AdMobRewardedProvider : IRewardedAdProvider
 {
-    public void Initialize(Action ready) => MobileAds.Initialize(_ => MobileAdsEventExecutor.ExecuteInUpdate(ready));
+    // 개인정보 동의 확인(필요한 지역만 창 표시)이 끝난 뒤에 광고 SDK를 시작한다.
+    public void Initialize(Action ready) =>
+        AdConsent.Gather(() => MobileAds.Initialize(_ => MobileAdsEventExecutor.ExecuteInUpdate(ready)));
     public void Load(string unitId, Action<IRewardedAdHandle> completed) =>
         RewardedAd.Load(unitId, new AdRequest(), (ad, error) => MobileAdsEventExecutor.ExecuteInUpdate(() =>
         {
