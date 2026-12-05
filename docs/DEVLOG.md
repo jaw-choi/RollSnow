@@ -321,3 +321,11 @@
 - **어떻게:** ce17987^에서 png와 meta 복원. 지운 79개 GUID를 현재 에셋에서 다시 검색해 남은 참조가 이것뿐임을 확인. 문서 20_UI_FIXES_1206.md 2절
 - **배운 점:** FigmaImage 같은 커스텀 Image 참조는 미사용 탐지에서 빠질 수 있다. 삭제 후엔 지운 GUID를 전체 검색해 남은 참조를 확인할 것
 - **변경 파일:** `docs/ai-ops/20_UI_FIXES_1206.md`, `Rolling Snow/Assets/Materials/mainMenuAsset/ui \353\260\260\352\262\275 2.png`, `Rolling Snow/Assets/Materials/mainMenuAsset/ui \353\260\260\352\262\275 2.png.meta`, `docs/ai-ops/img/wood_background.jpg`
+
+## 2026-12-06 02:40 — 상점·업적 스크롤: 내용이 눈 지붕 밑으로, 안내 문구는 목록과 함께
+- **브랜치:** `fix/menu-scroll-header`
+- **무엇을:** 스크롤 영역을 제목 밑까지 넓히고 제목을 위에 그림. 상점·업적 안내를 목록 맨 위 둥근 판으로 옮김. 업적 한/영 이름 추가
+- **왜:** 스크롤하면 위가 직선으로 잘려 어색하고, 고정된 업적 요약이 목록을 가리며, 갈색 글자가 나무 바탕에서 안 읽힘
+- **어떻게:** 씬 편집(03_Shop, 02_Achievement): Scroll View 위 220 확장+상단 여백, 제목·상단바 순서 변경(업적은 프리팹이라 제목 복사본), HintChip. AchievementCatalog 이름. PlayMode 테스트 추가. 문서 20_UI_FIXES_1206.md 3절
+- **배운 점:** 프리팹 인스턴스의 자식은 다른 부모로 옮길 수 없다(조용히 실패). FigmaImage는 일반 Image로 복사하면 그림이 달라지므로 오브젝트째 복제
+- **변경 파일:** `Rolling Snow/Assets/Data/AchievementCatalog.asset`, `Rolling Snow/Assets/Scenes/02_Achievement.unity`, `Rolling Snow/Assets/Scenes/03_Shop.unity`, `Rolling Snow/Assets/Tests/PlayMode/ScrollAndTutorialTests.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/scroll_under_snow.jpg`
