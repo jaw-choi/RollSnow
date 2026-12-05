@@ -305,3 +305,11 @@
 - **어떻게:** docs/ai-ops/19_IOS_LATER.md 작성, 14_RELEASE_1_3_0.md에 출시 범위와 App Check 등록 확인 항목 추가
 - **배운 점:** iOS는 번들 ID, Firebase plist, AdMob iOS 앱, DeviceCheck 키, ATT 문구, Mac 빌드가 한꺼번에 필요하다
 - **변경 파일:** `docs/ai-ops/14_RELEASE_1_3_0.md`, `docs/ai-ops/19_IOS_LATER.md`
+
+## 2026-12-06 02:30 — 설정 저장: 효과음 크기가 재시작 때 초기화되던 문제
+- **브랜치:** `fix/settings-persist`
+- **무엇을:** AudioManager가 예전 키로 효과음 믹서를 덮어쓰지 않게 하고, 설정 변경을 디스크에 바로 저장
+- **왜:** 설정 화면은 줄인 값을 보여주는데 실제 효과음은 다시 켤 때마다 기본값으로 돌아옴
+- **어떻게:** 효과음 크기는 SettingsManager(vol_sfx) 하나만 사용. 진동 변경 즉시 저장, 설정 화면 닫을 때·백그라운드 전환 때 저장. 문서 docs/ai-ops/20_UI_FIXES_1206.md
+- **배운 점:** 같은 값을 두 매니저가 다른 키로 저장하면 적용 순서에 따라 한쪽이 조용히 이긴다. 저장 위치는 하나로
+- **변경 파일:** `Rolling Snow/Assets/Scripts/Managers/AudioManager.cs`, `Rolling Snow/Assets/Scripts/Managers/SettingsManager.cs`, `Rolling Snow/Assets/Scripts/UI/SettingsUI.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`
