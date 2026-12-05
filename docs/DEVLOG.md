@@ -257,3 +257,11 @@
 - **어떻게:** AdConsent.cs(UMP 동의 확인 후 MobileAds.Initialize), RewardedAdProvider 초기화 순서 변경, 설정 화면에서 조작 안내 버튼을 복제해 나란히 배치, LocalizedText.SetText로 문구 한/영 전환. 문서 docs/ai-ops/13_AD_CONSENT.md
 - **배운 점:** UMP는 광고 SDK에 포함돼 추가 패키지가 필요 없지만, 실제 동의 창은 AdMob 콘솔에서 메시지를 게시해야 뜬다. 설정 화면은 빈자리가 없어 버튼 줄을 반으로 나눴다
 - **변경 파일:** `Rolling Snow/Assets/Scripts/Localization/LocalizedText.cs`, `Rolling Snow/Assets/Scripts/RewardedAdProvider.cs`, `Rolling Snow/Assets/Scripts/AdConsent.cs`, `Rolling Snow/Assets/Scripts/AdConsent.cs.meta`, `docs/ai-ops/13_AD_CONSENT.md`, `docs/ai-ops/img/privacy_button.jpg`
+
+## 2026-12-05 17:56 — 버전 1.3.0 (빌드 22)과 출시 노트
+- **브랜치:** `release/1.3.0`
+- **무엇을:** 버전을 1.2.1(21)에서 1.3.0(22)으로 올리고 스토어 새 기능 문구 초안과 출시 절차를 문서로 남김
+- **왜:** 1.2.1 이후 튜토리얼·랭킹·판정·광고 동의 등 기능 변화가 많아 출시 버전을 정리
+- **어떻게:** PlayerSettings로 bundleVersion·bundleVersionCode 변경, docs/ai-ops/14_RELEASE_1_3_0.md 작성. 출시 빌드(AAB)는 사용자 결정으로 보류
+- **배운 점:** 서명 키 비밀번호는 저장소에 남기지 않고 빌드할 때만 입력한다
+- **변경 파일:** `Rolling Snow/ProjectSettings/ProjectSettings.asset`, `docs/ai-ops/14_RELEASE_1_3_0.md`
