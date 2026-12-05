@@ -32,6 +32,9 @@ public class AchievementClaimPopupUI : MonoBehaviour
     [SerializeField] private string goldFormat = "Gold +{0}";
     [SerializeField] private string heartsFormat = "Hearts +{0}";
     [SerializeField] private string skinFormat = "Skin: {0}";
+    [SerializeField] private LocalizedString goldFormatLocalized = new LocalizedString { korean = "골드 +{0}", english = "Gold +{0}" };
+    [SerializeField] private LocalizedString heartsFormatLocalized = new LocalizedString { korean = "하트 +{0}", english = "Hearts +{0}" };
+    [SerializeField] private LocalizedString skinFormatLocalized = new LocalizedString { korean = "{0}", english = "{0}" };
     [SerializeField] private string separator = " / ";
 
     [Header("Behavior")]
@@ -222,11 +225,12 @@ public class AchievementClaimPopupUI : MonoBehaviour
 
         var parts = new List<string>(3);
         if (achievement.rewardGold > 0)
-            parts.Add(string.Format(goldFormat, achievement.rewardGold));
+            parts.Add(string.Format(LocalizationUtility.Resolve(goldFormatLocalized, goldFormat), achievement.rewardGold));
         if (achievement.rewardHearts > 0)
-            parts.Add(string.Format(heartsFormat, achievement.rewardHearts));
+            parts.Add(string.Format(LocalizationUtility.Resolve(heartsFormatLocalized, heartsFormat), achievement.rewardHearts));
         if (!string.IsNullOrEmpty(achievement.rewardSkinId))
-            parts.Add(string.Format(skinFormat, achievement.rewardSkinId));
+            parts.Add(string.Format(LocalizationUtility.Resolve(skinFormatLocalized, skinFormat),
+                WeeklyRankPolicy.GetSkinName(achievement.rewardSkinId, LocalizationUtility.GetCurrentLanguage() == GameLanguage.Korean)));
 
         return parts.Count > 0 ? string.Join(separator, parts) : string.Empty;
     }
