@@ -329,3 +329,11 @@
 - **어떻게:** 씬 편집(03_Shop, 02_Achievement): Scroll View 위 220 확장+상단 여백, 제목·상단바 순서 변경(업적은 프리팹이라 제목 복사본), HintChip. AchievementCatalog 이름. PlayMode 테스트 추가. 문서 20_UI_FIXES_1206.md 3절
 - **배운 점:** 프리팹 인스턴스의 자식은 다른 부모로 옮길 수 없다(조용히 실패). FigmaImage는 일반 Image로 복사하면 그림이 달라지므로 오브젝트째 복제
 - **변경 파일:** `Rolling Snow/Assets/Data/AchievementCatalog.asset`, `Rolling Snow/Assets/Scenes/02_Achievement.unity`, `Rolling Snow/Assets/Scenes/03_Shop.unity`, `Rolling Snow/Assets/Tests/PlayMode/ScrollAndTutorialTests.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/scroll_under_snow.jpg`
+
+## 2026-12-06 02:47 — 노치 대응: 제목 위 빈 띠 채우기, 스크롤 목록도 노치만큼 줄이기
+- **브랜치:** `fix/notch-header`
+- **무엇을:** 노치로 제목 그림이 내려갈 때 위를 흰 판으로 채우고, 위아래로 늘어난 스크롤 목록을 안전 영역에 맞춤
+- **왜:** 노치 있는 폰에서 상점·스킨·업적·설정 맨 위에 갈색 띠가 생기고 목록 첫 줄이 제목에 가려짐
+- **어떻게:** ScreenFit: 넓은 위쪽 장식 그림 뒤에 _SafeFill 판, ScrollRect 세로 늘림 오프셋을 노치·홈바만큼 조정(원래 값 기억). 노치 흉내 캡처로 확인. 문서 20_UI_FIXES_1206.md 4절
+- **배운 점:** 에디터는 safeArea가 전체 화면이라 노치 문제가 안 보인다. ScreenFit.ApplyAll에 가짜 safeArea를 넣어 캡처하면 재현된다
+- **변경 파일:** `Rolling Snow/Assets/Scripts/UI/ScreenFit.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/notch_fill.jpg`
