@@ -313,3 +313,11 @@
 - **어떻게:** 효과음 크기는 SettingsManager(vol_sfx) 하나만 사용. 진동 변경 즉시 저장, 설정 화면 닫을 때·백그라운드 전환 때 저장. 문서 docs/ai-ops/20_UI_FIXES_1206.md
 - **배운 점:** 같은 값을 두 매니저가 다른 키로 저장하면 적용 순서에 따라 한쪽이 조용히 이긴다. 저장 위치는 하나로
 - **변경 파일:** `Rolling Snow/Assets/Scripts/Managers/AudioManager.cs`, `Rolling Snow/Assets/Scripts/Managers/SettingsManager.cs`, `Rolling Snow/Assets/Scripts/UI/SettingsUI.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`
+
+## 2026-12-06 02:38 — 나무 바탕 복구: 잘못 지운 상점·스킨·업적·설정 배경 그림
+- **브랜치:** `fix/wood-background`
+- **무엇을:** 미사용 정리 때 지운 나무결 배경 그림(ui 배경 2.png)을 GUID 그대로 복구
+- **왜:** 스토어 버전의 갈색 나무 바탕이 흰 바탕으로 바뀜. 네 씬이 아직 이 그림을 참조하고 있었음
+- **어떻게:** ce17987^에서 png와 meta 복원. 지운 79개 GUID를 현재 에셋에서 다시 검색해 남은 참조가 이것뿐임을 확인. 문서 20_UI_FIXES_1206.md 2절
+- **배운 점:** FigmaImage 같은 커스텀 Image 참조는 미사용 탐지에서 빠질 수 있다. 삭제 후엔 지운 GUID를 전체 검색해 남은 참조를 확인할 것
+- **변경 파일:** `docs/ai-ops/20_UI_FIXES_1206.md`, `Rolling Snow/Assets/Materials/mainMenuAsset/ui \353\260\260\352\262\275 2.png`, `Rolling Snow/Assets/Materials/mainMenuAsset/ui \353\260\260\352\262\275 2.png.meta`, `docs/ai-ops/img/wood_background.jpg`
