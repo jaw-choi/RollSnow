@@ -353,3 +353,11 @@
 - **어떻게:** 04_GameScene 결과창 씬 수정, ResultPanelUI에 PlayPopIn·SetHudHidden 추가, GameFlowRegressionTests 검사 추가. 문서 20_UI_FIXES_1206.md 6절
 - **배운 점:** 덧붙이는 안내는 기존 그림의 빈 공간을 먼저 재고 배치. 공간이 없으면 판 밖에 별도 판으로
 - **변경 파일:** `Rolling Snow/Assets/Scenes/04_GameScene.unity`, `Rolling Snow/Assets/Scripts/UI/ResultPanelUI.cs`, `Rolling Snow/Assets/Tests/PlayMode/GameFlowRegressionTests.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/result_panel.jpg`
+
+## 2026-12-06 11:01 — 아래로 내릴 때 목록이 하단 메뉴 뒤로 자연스럽게 들어가게
+- **브랜치:** `fix/scroll-behind-bottom-menu`
+- **무엇을:** 상점·업적 스크롤 영역을 화면 맨 아래까지 늘리고 끝 여백을 맞춤
+- **왜:** 하단 메뉴 위에서 항목이 직선으로 잘려 보이고 끝에 빈 공간이 크게 남았음
+- **어떻게:** Scroll View 아래 offset 0, 상점의 투명 빈칸 끄기, 끝 공간 400으로 통일, Elastic 스크롤, RectMask2D softness, 회귀 테스트 추가
+- **배운 점:** Figma 셰이더는 RectMask2D softness를 지원하지 않아 흐림 대신 메뉴 뒤로 들어가는 방식이 확실함
+- **변경 파일:** `Rolling Snow/Assets/Scenes/02_Achievement.unity`, `Rolling Snow/Assets/Scenes/03_Shop.unity`, `Rolling Snow/Assets/Tests/PlayMode/ScrollAndTutorialTests.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/scroll_behind_menu.jpg`

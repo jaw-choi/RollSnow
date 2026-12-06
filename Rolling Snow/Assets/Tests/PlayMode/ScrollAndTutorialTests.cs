@@ -86,6 +86,41 @@ public class ScrollAndTutorialTests
         Assert.Greater(scrollTop, titleBottom, "스크롤 영역이 눈 지붕 아래에서 시작함");
     }
 
+    // 아래로 내려도 하단 메뉴 위에서 직선으로 잘리지 않고 메뉴 뒤로 미끄러져 들어가야 하고,
+    // 끝까지 내리면 마지막 항목은 메뉴에 가리지 않아야 한다(2026-12-06)
+    [UnityTest]
+    [TestCase("02_Achievement", ExpectedResult = null)]
+    [TestCase("03_Shop", ExpectedResult = null)]
+    public IEnumerator ScrollViews_SlideBehindBottomMenu_AndLastItemClearsIt(string sceneName)
+    {
+        SceneManager.LoadScene(sceneName);
+        yield return null;
+        yield return new WaitForSecondsRealtime(0.5f);
+
+        // 하단 메뉴는 홈에서 넘어올 때만 생기므로, 씬만 띄운 테스트에서는 메뉴 높이(캔버스 기준 300, 선택된 버튼 포함)로 잰다
+        const float MenuHeight = 300f;
+        var scroll = GameObject.Find("Canvas/Scroll View").GetComponent<ScrollRect>();
+        var canvas = (RectTransform)GameObject.Find("Canvas").transform;
+        var corners = new Vector3[4];
+        canvas.GetWorldCorners(corners);
+        float screenBottom = corners[0].y;
+        float menuTop = screenBottom + MenuHeight * canvas.lossyScale.y;
+        ((RectTransform)scroll.transform).GetWorldCorners(corners);
+        Assert.LessOrEqual(corners[0].y, screenBottom + 1f, "스크롤 영역이 하단 메뉴 위에서 끝나 목록이 직선으로 잘림");
+
+        scroll.verticalNormalizedPosition = 0f;
+        yield return null;
+        Canvas.ForceUpdateCanvases();
+        float lowest = float.MaxValue;
+        foreach (var g in scroll.content.GetComponentsInChildren<Graphic>())
+        {
+            if (g.color.a < 0.01f) continue;
+            ((RectTransform)g.transform).GetWorldCorners(corners);
+            lowest = Mathf.Min(lowest, corners[0].y);
+        }
+        Assert.Greater(lowest, menuTop, "끝까지 내려도 마지막 항목이 하단 메뉴에 가림");
+    }
+
     [UnityTest]
     public IEnumerator Tutorial_FreezesThenResumesOnTap()
     {
