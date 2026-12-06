@@ -83,6 +83,17 @@ public class SaveSnapshot
         PlayerPrefs.Save();
     }
 
+    public const string HighScoreKey = "HighScore";
+
+    // 최고 점수는 고르지 않고 두 기록 중 높은 쪽을 남긴다. 고른 기록(chosen)에 반영한다.
+    public void KeepBestHighScore(SaveSnapshot other)
+    {
+        int best = Mathf.Max(HighScore, other != null ? other.HighScore : 0);
+        if (best <= 0) return;
+        ints.RemoveAll(e => e.key == HighScoreKey);
+        ints.Add(new IntEntry { key = HighScoreKey, value = best });
+    }
+
     public int GetInt(string key, int fallback = 0)
     {
         foreach (var e in ints) if (e.key == key) return e.value;
@@ -97,7 +108,7 @@ public class SaveSnapshot
 
     // 고르기 창에 보여 줄 요약
     public int Gold => GetInt("GoldSystem.Gold");
-    public int HighScore => GetInt("HighScore");
+    public int HighScore => GetInt(HighScoreKey);
     public int UnlockedSkins
     {
         get

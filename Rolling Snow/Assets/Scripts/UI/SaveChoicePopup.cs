@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // 구글 계정에 이미 클라우드 기록이 있을 때 "이 기기 기록"과 "클라우드 기록" 중 하나를 고르게 하는 창.
-// 두 기록을 골드·최고 점수·스킨·업적으로 나란히 보여 주고, 고른 쪽이 남는다는 것을 알려 준다.
+// 두 기록을 골드·스킨·업적으로 나란히 보여 주고, 고른 쪽이 남는다는 것을 알려 준다.
+// 최고 점수는 고르지 않고 높은 쪽이 자동으로 남는다(아래 안내 문구).
 public sealed class SaveChoicePopup : MonoBehaviour
 {
     static readonly Color32 Cream = new Color32(245, 227, 204, 255);
@@ -50,7 +51,8 @@ public sealed class SaveChoicePopup : MonoBehaviour
         Option(panel.transform, new Vector2(-225, -40), Korean ? "이 기기" : "This device", local, false);
         Option(panel.transform, new Vector2(225, -40), Korean ? "클라우드" : "Cloud", cloud, true);
 
-        Label(panel.transform, Korean ? "골라 둔 기록은 이후 자동으로 저장돼요." : "Your choice is saved automatically from now on.",
+        int best = Mathf.Max(local.HighScore, cloud.HighScore); // 최고 점수는 고르지 않고 높은 쪽이 자동으로 남는다
+        Label(panel.transform, Korean ? $"최고 점수는 더 높은 {best}점으로 맞춰요." : $"Best score keeps the higher one: {best}.",
             32, new Color32(120, 80, 50, 255), new Vector2(0, -440), new Vector2(880, 60));
     }
 
@@ -64,8 +66,8 @@ public sealed class SaveChoicePopup : MonoBehaviour
 
         Label(card.transform, title, 50, Brown, new Vector2(0, 220), new Vector2(380, 80));
         string lines = Korean
-            ? $"골드  {snap.Gold}\n최고 점수  {snap.HighScore}\n스킨  {snap.UnlockedSkins}개\n업적  {snap.CompletedAchievements}개"
-            : $"Gold  {snap.Gold}\nBest  {snap.HighScore}\nSkins  {snap.UnlockedSkins}\nAchievements  {snap.CompletedAchievements}";
+            ? $"골드  {snap.Gold}\n스킨  {snap.UnlockedSkins}개\n업적  {snap.CompletedAchievements}개"
+            : $"Gold  {snap.Gold}\nSkins  {snap.UnlockedSkins}\nAchievements  {snap.CompletedAchievements}";
         var body = Label(card.transform, lines, 40, Brown, new Vector2(0, 10), new Vector2(380, 300));
         body.lineSpacing = 20;
 
