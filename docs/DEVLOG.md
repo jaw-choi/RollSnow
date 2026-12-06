@@ -361,3 +361,11 @@
 - **어떻게:** Scroll View 아래 offset 0, 상점의 투명 빈칸 끄기, 끝 공간 400으로 통일, Elastic 스크롤, RectMask2D softness, 회귀 테스트 추가
 - **배운 점:** Figma 셰이더는 RectMask2D softness를 지원하지 않아 흐림 대신 메뉴 뒤로 들어가는 방식이 확실함
 - **변경 파일:** `Rolling Snow/Assets/Scenes/02_Achievement.unity`, `Rolling Snow/Assets/Scenes/03_Shop.unity`, `Rolling Snow/Assets/Tests/PlayMode/ScrollAndTutorialTests.cs`, `docs/ai-ops/20_UI_FIXES_1206.md`, `docs/ai-ops/img/scroll_behind_menu.jpg`
+
+## 2026-12-06 12:37 — Play 게임즈 플러그인 추가 (구글 로그인 준비)
+- **브랜치:** `feat/play-games-plugin`
+- **무엇을:** Google Play Games plugin 2.3.0과 안드로이드 의존성, 설정 전 안드로이드 빌드를 막는 검사
+- **왜:** 구글 계정 연결로 기록을 클라우드에 보관하기 위한 준비
+- **어떻게:** 플러그인 폴더만 넣고 EDM은 기존 버전 유지, games-v2·nearby 의존성 해결, 앱 ID가 비면 빌드 실패(PlayGamesInitProvider가 켜질 때 초기화)
+- **배운 점:** games-v2 AAR 매니페스트에 PlayGamesInitProvider가 있어 앱 ID 없이 배포하면 시작 시 꺼질 수 있음
+- **변경 파일:** `Rolling Snow/Assets/Plugins/Android/mainTemplate.gradle`, `Rolling Snow/ProjectSettings/AndroidResolverDependencies.xml`, `Rolling Snow/Assets/Editor/PlayGamesBuildCheck.cs`, `Rolling Snow/Assets/Editor/PlayGamesBuildCheck.cs.meta`, `Rolling Snow/Assets/GooglePlayGames.meta`, `Rolling Snow/Assets/GooglePlayGames/`, `Rolling Snow/Assets/Plugins/Android/GooglePlayGamesManifest.androidlib.meta`, `Rolling Snow/Assets/Plugins/Android/GooglePlayGamesManifest.androidlib/`, `Rolling Snow/ProjectSettings/GooglePlayGameSettings.txt`, `docs/ai-ops/21_GOOGLE_LOGIN.md`

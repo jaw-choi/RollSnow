@@ -4,6 +4,8 @@
     <package>androidx.lifecycle:lifecycle-process:2.6.2</package>
     <package>com.google.android.gms:play-services-ads:24.5.0</package>
     <package>com.google.android.gms:play-services-base:18.10.0</package>
+    <package>com.google.android.gms:play-services-games-v2:22.1.0</package>
+    <package>com.google.android.gms:play-services-nearby:18.5.0</package>
     <package>com.google.android.ump:user-messaging-platform:3.2.0</package>
     <package>com.google.firebase:firebase-analytics:23.0.0</package>
     <package>com.google.firebase:firebase-appcheck:19.0.1</package>
