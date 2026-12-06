@@ -97,3 +97,20 @@ test("주간 점수와 보상 영수증은 로그인 조회만 허용", async ()
   await assertFails(setDoc(doc(as("a"), weekly), { score: 999 }, { merge: true }));
   await assertFails(setDoc(doc(as("a"), receipt), { claimed: true }, { merge: true }));
 });
+
+// 클라우드 저장(2026-12-06): 본인 것만, 정해진 모양만
+test("클라우드 저장은 본인 문서만 읽고 쓸 수 있음", async () => {
+  const save = { v: 1, data: "{\"v\":1}", updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(as("a"), "saves/a"), save));
+  await assertSucceeds(getDoc(doc(as("a"), "saves/a")));
+  await assertFails(getDoc(doc(as("b"), "saves/a")));
+  await assertFails(setDoc(doc(as("b"), "saves/a"), save));
+  await assertFails(setDoc(doc(anon(), "saves/a"), save));
+  await assertFails(deleteDoc(doc(as("a"), "saves/a")));
+});
+
+test("클라우드 저장에 다른 필드나 너무 큰 데이터는 거부", async () => {
+  await assertFails(setDoc(doc(as("a"), "saves/a"), { v: 1, data: "{}", gold: 999999 }));
+  await assertFails(setDoc(doc(as("a"), "saves/a"), { v: 1, data: "x".repeat(200001) }));
+  await assertFails(setDoc(doc(as("a"), "saves/a"), { v: "1", data: "{}" }));
+});

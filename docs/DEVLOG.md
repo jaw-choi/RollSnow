@@ -369,3 +369,11 @@
 - **어떻게:** 플러그인 폴더만 넣고 EDM은 기존 버전 유지, games-v2·nearby 의존성 해결, 앱 ID가 비면 빌드 실패(PlayGamesInitProvider가 켜질 때 초기화)
 - **배운 점:** games-v2 AAR 매니페스트에 PlayGamesInitProvider가 있어 앱 ID 없이 배포하면 시작 시 꺼질 수 있음
 - **변경 파일:** `Rolling Snow/Assets/Plugins/Android/mainTemplate.gradle`, `Rolling Snow/ProjectSettings/AndroidResolverDependencies.xml`, `Rolling Snow/Assets/Editor/PlayGamesBuildCheck.cs`, `Rolling Snow/Assets/Editor/PlayGamesBuildCheck.cs.meta`, `Rolling Snow/Assets/GooglePlayGames.meta`, `Rolling Snow/Assets/GooglePlayGames/`, `Rolling Snow/Assets/Plugins/Android/GooglePlayGamesManifest.androidlib.meta`, `Rolling Snow/Assets/Plugins/Android/GooglePlayGamesManifest.androidlib/`, `Rolling Snow/ProjectSettings/GooglePlayGameSettings.txt`, `docs/ai-ops/21_GOOGLE_LOGIN.md`
+
+## 2026-12-06 12:38 — 구글 계정 연결과 진행 상황 클라우드 저장
+- **브랜치:** `feat/google-cloud-save`
+- **무엇을:** Play 게임즈 로그인을 Firebase 계정에 연결하고 진행 상황을 saves/{uid}에 자동 저장, 기존 기록이 있으면 기기/클라우드 중 고르기
+- **왜:** 앱을 지우거나 폰을 바꾸면 기록이 모두 사라졌고 로그인 기능·UI가 없었음
+- **어떻게:** SaveSnapshot(PlayerPrefs 키 묶음 JSON), GoogleAccount(LinkWithCredential, 이미 쓰는 계정이면 SignInWithCredential 후 고르기), SaveChoicePopup, 설정·닉네임 창 버튼(설정 전엔 숨김), Firestore 규칙과 테스트
+- **배운 점:** 주간 보상 영수증 키는 날짜마다 달라 목록으로 모아야 클라우드로 옮길 수 있음
+- **변경 파일:** `Rolling Snow/Assets/Scenes/00_Logo.unity`, `Rolling Snow/Assets/Scenes/01_MainMenu.unity`, `Rolling Snow/Assets/Scenes/06_Settings.unity`, `Rolling Snow/Assets/Scripts/Managers/BackendManager.cs`, `Rolling Snow/Assets/Scripts/Managers/GoldSystem.cs`, `Rolling Snow/Assets/Scripts/Managers/HeartSystem.cs`, `Rolling Snow/Assets/Tests/PlayMode/ScrollAndTutorialTests.cs`, `docs/ai-ops/21_GOOGLE_LOGIN.md`, `firebase/firestore.rules`, `firebase/firestore.strict.rules`, `firebase/rules-test/rules.test.js`, `Rolling Snow/Assets/Scripts/Backend/GoogleAccount.cs`, `Rolling Snow/Assets/Scripts/Backend/GoogleAccount.cs.meta`, `Rolling Snow/Assets/Scripts/Backend/SaveSnapshot.cs`, `Rolling Snow/Assets/Scripts/Backend/SaveSnapshot.cs.meta` 외 7개
