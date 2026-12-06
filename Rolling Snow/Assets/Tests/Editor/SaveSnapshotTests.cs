@@ -71,6 +71,28 @@ public class SaveSnapshotTests
         Assert.AreEqual(1, PlayerPrefs.GetInt("Rank.PrizeApplied.test.week1"), "주간 보상 영수증도 옮겨져야 두 번 받지 않음");
     }
 
+    // 최고 점수는 고르지 않고 높은 쪽이 남는다(2026-12-06 요청)
+    [Test]
+    public void KeepBestHighScore_KeepsHigherScoreWhicheverSideIsChosen()
+    {
+        var device = new SaveSnapshot();
+        device.ints.Add(new SaveSnapshot.IntEntry { key = "HighScore", value = 9000 });
+        device.ints.Add(new SaveSnapshot.IntEntry { key = "GoldSystem.Gold", value = 10 });
+        var cloud = new SaveSnapshot();
+        cloud.ints.Add(new SaveSnapshot.IntEntry { key = "HighScore", value = 1200 });
+        cloud.ints.Add(new SaveSnapshot.IntEntry { key = "GoldSystem.Gold", value = 5400 });
+
+        cloud.KeepBestHighScore(device);
+        Assert.AreEqual(9000, cloud.HighScore, "클라우드를 골라도 기기의 더 높은 점수가 남아야 함");
+        Assert.AreEqual(5400, cloud.Gold, "점수 말고 다른 값은 고른 쪽 그대로");
+        Assert.AreEqual(1, cloud.ints.FindAll(e => e.key == "HighScore").Count);
+
+        var low = new SaveSnapshot();
+        low.ints.Add(new SaveSnapshot.IntEntry { key = "HighScore", value = 50 });
+        cloud.KeepBestHighScore(low);
+        Assert.AreEqual(9000, cloud.HighScore, "낮은 쪽으로 내려가면 안 됨");
+    }
+
     [Test]
     public void FromJson_RejectsGarbageAndNewerVersions()
     {

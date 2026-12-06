@@ -170,8 +170,21 @@ public class GoogleAccount : MonoBehaviour
                 yield return new WaitUntil(() => chosen);
             }
 
-            if (useCloud) ApplySnapshot(cloud);
-            else yield return Upload();
+            // 최고 점수는 어느 쪽을 골라도 더 높은 값을 남긴다
+            if (useCloud)
+            {
+                cloud.KeepBestHighScore(local);
+                ApplySnapshot(cloud);
+            }
+            else
+            {
+                if (cloud != null && cloud.HighScore > local.HighScore)
+                {
+                    PlayerPrefs.SetInt(SaveSnapshot.HighScoreKey, cloud.HighScore);
+                    PlayerPrefs.Save();
+                }
+                yield return Upload();
+            }
 
             yield return backend.RefreshAfterAccountSwitch();
             AdFeedback.Show(useCloud
