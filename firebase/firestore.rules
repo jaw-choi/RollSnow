@@ -46,6 +46,17 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // 클라우드 저장(구글 계정 연결 유저): 본인 문서만 읽고 쓴다. 진행 상황 JSON 한 덩어리, 200KB 미만.
+    match /saves/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['v', 'data', 'updatedAt'])
+        && request.resource.data.v is int
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 200000;
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

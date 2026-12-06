@@ -121,6 +121,19 @@ public class ScrollAndTutorialTests
         Assert.Greater(lowest, menuTop, "끝까지 내려도 마지막 항목이 하단 메뉴에 가림");
     }
 
+    // Play 게임즈 앱 ID를 넣기 전 빌드에서는 누르면 실패만 하는 "구글 계정 연결" 버튼을 보이지 않게 한다(2026-12-06)
+    [UnityTest]
+    public IEnumerator GoogleAccountButton_HiddenUntilPlayGamesConfigured()
+    {
+        SceneManager.LoadScene("06_Settings");
+        yield return null;
+        yield return null;
+        var button = GameObject.Find("GoogleAccountButton");
+        Assert.IsNotNull(button, "설정 화면에 구글 계정 버튼 없음");
+        foreach (var g in button.GetComponentsInChildren<Graphic>(true))
+            Assert.IsFalse(g.enabled, "설정 전인데 구글 버튼이 보임: " + g.name);
+    }
+
     [UnityTest]
     public IEnumerator Tutorial_FreezesThenResumesOnTap()
     {

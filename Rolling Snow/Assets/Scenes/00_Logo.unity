@@ -177,6 +177,7 @@ GameObject:
   m_Component:
   - component: {fileID: 726304768}
   - component: {fileID: 726304767}
+  - component: {fileID: 726304769}
   m_Layer: 0
   m_Name: BackendManager
   m_TagString: Untagged
@@ -220,6 +221,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &726304769
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 726304766}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cae5705537b26c24e82f8536f724375c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GoogleAccount
+  skinCatalog: {fileID: 0}
+  achievementCatalog: {fileID: 11400000, guid: 5d24bb61aa93f5e4c8a4411290146f74, type: 2}
 --- !u!1 &1023380278
 GameObject:
   m_ObjectHideFlags: 0

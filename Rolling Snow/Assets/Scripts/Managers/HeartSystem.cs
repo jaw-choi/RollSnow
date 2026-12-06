@@ -177,6 +177,13 @@ public class HeartSystem : MonoBehaviour
         isInitialized = true;
     }
 
+    // 클라우드 저장을 내려받아 PlayerPrefs가 바뀐 뒤 다시 읽는다
+    public void ReloadFromSaved()
+    {
+        isInitialized = false;
+        Refresh(true);
+    }
+
     void Refresh(bool forceNotify)
     {
         Initialize();

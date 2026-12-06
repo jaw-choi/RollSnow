@@ -120,6 +120,7 @@ public class GoldSystem : MonoBehaviour
         currentGold = (int)Math.Min(maxGold, (long)currentGold + Math.Max(0, gold));
         if (!string.IsNullOrEmpty(skin)) SkinStorage.Unlock(skin, SkinStorage.DefaultUnlockPrefix);
         PlayerPrefs.SetInt(receiptKey, 1);
+        SaveSnapshot.RememberReceipt(receiptKey); // 클라우드 저장에 영수증도 함께 실어 다른 기기에서 보상을 두 번 받지 않게
         SaveState();
         Notify();
         return true;
@@ -140,6 +141,14 @@ public class GoldSystem : MonoBehaviour
 
         LoadState();
         isInitialized = true;
+    }
+
+    // 클라우드 저장을 내려받아 PlayerPrefs가 바뀐 뒤 다시 읽는다
+    public void ReloadFromSaved()
+    {
+        LoadState();
+        isInitialized = true;
+        Notify();
     }
 
     void LoadState()

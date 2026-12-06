@@ -359,6 +359,22 @@ public class BackendManager : MonoBehaviour
         Log($"{LogTag} LoginCompleted invoked.");
     }
 
+    // 구글 계정으로 바꿔 로그인한 뒤: 예전 게스트 비밀번호로 다시 들어가지 않게 지운다(다음 실행은 저장된 세션 그대로).
+    public void ForgetGuestCredentials()
+    {
+        PlayerPrefs.DeleteKey(idPrefKey);
+        PlayerPrefs.DeleteKey(pwPrefKey);
+        PlayerPrefs.Save();
+    }
+
+    // 로그인한 계정이 바뀐 뒤 uid·닉네임·랭킹을 새 계정 기준으로 다시 맞춘다.
+    public IEnumerator RefreshAfterAccountSwitch()
+    {
+        PlayerPrefs.DeleteKey(nicknamePrefKey); // 예전 계정 닉네임이 새 계정에 옮겨 붙지 않게
+        yield return CompleteLogin();
+        if (HasNickname) NicknameChanged?.Invoke(Nickname); // 처음 닉네임 창이 떠 있으면 닫힌다
+    }
+
     bool EnsureCredentials(out string id, out string pw)
     {
         Log($"{LogTag} EnsureCredentials begin.");
